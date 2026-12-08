@@ -366,6 +366,7 @@ Repite `vercel env add` para `preview` y `development` si quieres esos entornos.
 | Síntoma | Causa / solución |
 | --- | --- |
 | “Falta configurar Supabase” | No existe `.env.local` o faltan las variables. Créalo desde `.env.example` y reinicia `npm run dev`. |
+| Error de autenticación o 404 en `/auth/v1` | `VITE_SUPABASE_URL` debe ser solo `https://tu-proyecto.supabase.co`, sin `/rest/v1/` ni barra final. |
 | “Correo o contraseña incorrectos” | Verifica el usuario en Supabase y que esté confirmado. |
 | “Tu sesión venció” / error de permisos | Cierra sesión y vuelve a entrar; revisa que RLS y las políticas se aplicaron. |
 | “Ya existe un producto con ese nombre” | El nombre es único dentro de cada inventario; usa otro o edita el existente. |

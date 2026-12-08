@@ -1,6 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 
-const url = (import.meta.env.VITE_SUPABASE_URL ?? '').trim();
+// Normaliza la URL por si se pega con /rest/v1/ o con una barra final.
+const url = (import.meta.env.VITE_SUPABASE_URL ?? '')
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/rest\/v1$/, '');
 const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
 
 export const configuracionSupabase = Boolean(url && anonKey);
