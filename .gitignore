@@ -15,6 +15,9 @@ coverage
 # PWA generada
 dev-dist
 
+# Configuración local de herramientas (puede contener tokens MCP)
+opencode.json
+
 # Editor / sistema
 .vscode/*
 !.vscode/extensions.json
