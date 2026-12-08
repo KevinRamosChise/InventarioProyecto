@@ -1,0 +1,78 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-abarrotes: #14532d;
+  --color-abarrotes-oscuro: #0b3a1f;
+  --color-abarrotes-suave: #dcfce7;
+  --color-descartables: #1e3a8a;
+  --color-descartables-oscuro: #172554;
+  --color-descartables-suave: #dbeafe;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+    font-family:
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      'Helvetica Neue',
+      Arial,
+      sans-serif;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font-family: inherit;
+  }
+
+  /* Evita el zoom automático en Android/iOS al enfocar campos. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@keyframes entrada {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animar-entrada {
+  animation: entrada 0.22s ease-out both;
+}
+
+@keyframes hoja {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.animar-hoja {
+  animation: hoja 0.25s ease-out both;
+}
+
+.ocultar-scrollbar {
+  scrollbar-width: none;
+}
+.ocultar-scrollbar::-webkit-scrollbar {
+  display: none;
+}

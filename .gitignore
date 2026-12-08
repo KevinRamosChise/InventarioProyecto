@@ -1,0 +1,31 @@
+# Dependencias
+node_modules
+
+# Variables de entorno (nunca subir claves)
+.env
+.env.local
+.env.*.local
+
+# Build y artefactos
+dist
+dist-ssr
+*.local
+coverage
+
+# PWA generada
+dev-dist
+
+# Editor / sistema
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+*.log
+
+# Vercel
+.vercel
+
+# Supabase (temporal de la CLI)
+supabase/.temp
+supabase/.branches
