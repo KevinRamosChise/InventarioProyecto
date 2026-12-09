@@ -33,6 +33,7 @@ export default function FormularioProducto({
     precio_pack: '',
     venta_unidad: '',
     venta_pack: '',
+    fecha_vencimiento: '',
   });
   const [errores, setErrores] = useState({});
   const [errorServidor, setErrorServidor] = useState('');
@@ -86,6 +87,7 @@ export default function FormularioProducto({
         inventario,
         nombre,
         detalle,
+        fechaVencimiento: valores.fecha_vencimiento || undefined,
         categoriaId: creandoCategoria ? null : categoriaId || null,
         categoriaNombre: creandoCategoria ? nuevaCategoria : null,
         compra: compraDesdeFormulario(valores),
@@ -188,15 +190,12 @@ export default function FormularioProducto({
           />
         </div>
 
-        <div className="border-t border-separador pt-5">
-          <h3 className="mb-3 text-[13px] font-semibold text-texto">Primera compra</h3>
-          <CamposCompra
+        <CamposCompra
             valores={valores}
             onCambio={cambiarValor}
             errores={errores}
             idPrefijo="nuevo"
-          />
-        </div>
+        />
 
         {errorServidor && (
           <p role="alert" className="rounded-[14px] bg-peligro-suave p-3 text-[13px] text-peligro">

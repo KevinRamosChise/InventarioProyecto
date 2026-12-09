@@ -61,5 +61,6 @@ export function compraDesdeFormulario(valores) {
     precio_pack: aNumero(valores.precio_pack),
     venta_unidad: precioOpcional(valores.venta_unidad),
     venta_pack: precioOpcional(valores.venta_pack),
+    fecha_vencimiento: valores.fecha_vencimiento || null,
   };
 }

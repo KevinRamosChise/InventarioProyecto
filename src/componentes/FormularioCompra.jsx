@@ -20,6 +20,7 @@ export default function FormularioCompra({ producto, compra, onCerrar, onGuardad
           precio_pack: String(compra.precio_pack),
           venta_unidad: compra.venta_unidad === null ? '' : String(compra.venta_unidad),
           venta_pack: compra.venta_pack === null ? '' : String(compra.venta_pack),
+          fecha_vencimiento: compra.fecha_vencimiento === null ? '' : String(compra.fecha_vencimiento),
         }
       : {
           fecha: hoyISO(),
@@ -27,6 +28,7 @@ export default function FormularioCompra({ producto, compra, onCerrar, onGuardad
           precio_pack: '',
           venta_unidad: anterior?.venta_unidad ? String(anterior.venta_unidad) : '',
           venta_pack: anterior?.venta_pack ? String(anterior.venta_pack) : '',
+          fecha_vencimiento: anterior?.fecha_vencimiento === null ? '' : String(anterior.fecha_vencimiento),
         },
   );
   const [errores, setErrores] = useState({});

@@ -42,6 +42,7 @@ function normalizarCompra(compra) {
     precio_pack: Number(compra.precio_pack),
     venta_unidad: numeroOpcional(compra.venta_unidad),
     venta_pack: numeroOpcional(compra.venta_pack),
+    fecha_vencimiento: compra.fecha_vencimiento ?? null,
   };
 }
 
@@ -112,7 +113,7 @@ export async function listarProductos() {
     supabase
       .from('productos')
       .select(
-        'id, inventario, nombre, detalle, categoria_id, creado_en, categorias ( id, nombre ), compras ( id, producto_id, fecha, unidades_por_pack, precio_pack, venta_unidad, venta_pack, creado_en )',
+        'id, inventario, nombre, detalle, categoria_id, creado_en, categorias ( id, nombre ), compras ( id, producto_id, fecha, unidades_por_pack, precio_pack, venta_unidad, venta_pack, fecha_vencimiento, creado_en )',
       )
       .order('nombre', { ascending: true }),
   );
@@ -135,6 +136,7 @@ export async function crearProductoConCompra({
   inventario,
   nombre,
   detalle,
+  fechaVencimiento,
   categoriaId,
   categoriaNombre,
   compra,
@@ -165,6 +167,7 @@ export async function crearProductoConCompra({
     precio_pack: compra.precio_pack,
     venta_unidad: compra.venta_unidad,
     venta_pack: compra.venta_pack,
+    fecha_vencimiento: compra.fecha_vencimiento || null,
   });
 
   if (error) {
@@ -207,6 +210,7 @@ export async function agregarCompra(productoId, compra) {
       precio_pack: compra.precio_pack,
       venta_unidad: compra.venta_unidad,
       venta_pack: compra.venta_pack,
+      fecha_vencimiento: compra.fecha_vencimiento || null,
     }),
   );
 }
@@ -221,6 +225,7 @@ export async function actualizarCompra(compraId, compra) {
         precio_pack: compra.precio_pack,
         venta_unidad: compra.venta_unidad,
         venta_pack: compra.venta_pack,
+        fecha_vencimiento: compra.fecha_vencimiento || null,
       })
       .eq('id', compraId),
   );
@@ -232,6 +237,29 @@ export async function eliminarCompra(compraId) {
 
 export async function eliminarProducto(productoId) {
   await ejecutar(supabase.from('productos').delete().eq('id', productoId));
+}
+
+/**
+ * Devuelve los productos con fecha de vencimiento en umbralDias o menos,
+ * ordenados por fecha de vencimiento más cercana primero.
+ */
+export function obtenerProductosProximosAVencer(productos, umbralDias = 10) {
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+
+  return productos
+    .map((producto) => {
+      if (!producto.fecha_vencimiento) return null;
+      const vencimiento = new Date(producto.fecha_vencimiento);
+      vencimiento.setHours(0, 0, 0, 0);
+      const diffMs = vencimiento - hoy;
+      const diasRestantes = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+      return { ...producto, diasRestantes };
+    })
+    .filter(
+      (p) => p !== null && p.diasRestantes >= 0 && p.diasRestantes <= umbralDias,
+    )
+    .sort((a, b) => a.diasRestantes - b.diasRestantes);
 }
 
 export { traducirError };
