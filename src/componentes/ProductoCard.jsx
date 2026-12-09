@@ -26,6 +26,80 @@ function Metrica({ etiqueta, valor, color = 'text-texto' }) {
   );
 }
 
+/** Resumen de rentabilidad en línea: métricas separadas por "|". */
+function ResumenRentabilidad({ compra }) {
+  const costoPack = compra.costoUnidad * compra.unidades_por_pack;
+  const ventaPack = compra.ventaPackDefinida
+    ? compra.ventaPack
+    : compra.ventaUnidadDefinida
+      ? compra.ventaUnidad * compra.unidades_por_pack
+      : null;
+
+  const gananciaU = compra.gananciaUnidad;
+  const gananciaP = ventaPack !== null ? ventaPack - costoPack : null;
+
+  const colorGananciaU =
+    gananciaU !== null && gananciaU < 0
+      ? 'text-peligro'
+      : gananciaU !== null && gananciaU > 0
+        ? 'text-exito'
+        : 'text-texto-suave';
+  const colorGananciaP =
+    gananciaP !== null && gananciaP < 0
+      ? 'text-peligro'
+      : gananciaP !== null && gananciaP > 0
+        ? 'text-exito'
+        : 'text-texto-suave';
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[11px]">
+      <span className="flex items-center gap-1">
+        <span className="text-texto-suave">Costo/u</span>
+        <span className="ml-0.5 tnum font-semibold text-texto">
+          {formatoSoles(compra.costoUnidad)}
+        </span>
+      </span>
+      <span className="h-3 w-0.5 bg-separador" />
+      <span className="flex items-center gap-1">
+        <span className="text-texto-suave">Venta/u</span>
+        <span className="ml-0.5 tnum font-semibold ${
+          compra.ventaUnidadDefinida ? 'text-texto' : 'text-texto-tenue'
+        }">
+          {compra.ventaUnidadDefinida ? formatoSoles(compra.ventaUnidad) : '—'}
+        </span>
+      </span>
+      <span className="h-3 w-0.5 bg-separador" />
+      <span className="flex items-center gap-1">
+        <span className="text-texto-suave">Gan/u</span>
+        <span className={`ml-0.5 tnum font-semibold ${colorGananciaU}`}>
+          {formatoSolesOpcional(gananciaU)}
+        </span>
+      </span>
+      <span className="h-3 w-0.5 bg-separador" />
+      <span className="flex items-center gap-1">
+        <span className="text-texto-suave">Gan/pack</span>
+        <span className={`ml-0.5 tnum font-semibold ${colorGananciaP}`}>
+          {formatoSolesOpcional(gananciaP)}
+        </span>
+      </span>
+      <span className="h-3 w-0.5 bg-separador" />
+      <span className="flex items-center gap-1">
+        <span className="text-texto-suave">Venta/Pack</span>
+        <span className="ml-0.5 tnum font-semibold text-texto">
+          {formatoSolesOpcional(ventaPack)}
+        </span>
+      </span>
+      <span className="h-3 w-0.5 bg-separador" />
+      <span className="flex items-center gap-1">
+        <span className="text-texto-suave">Costo/Pack</span>
+        <span className="ml-0.5 tnum font-semibold text-texto">
+          {formatoSoles(costoPack)}
+        </span>
+      </span>
+    </div>
+  );
+}
+
 function HistorialItem({ compra, onEditar, onEliminar }) {
   const perdida =
     (compra.gananciaUnidad !== null && compra.gananciaUnidad < 0) ||
@@ -161,35 +235,12 @@ export default function ProductoCard({
 
         {ultima ? (
           <>
-            <dl className="mt-4 grid grid-cols-3 divide-x divide-separador">
-              <div className="pr-2">
-                <Metrica etiqueta="Costo/u" valor={formatoSoles(ultima.costoUnidad)} />
-              </div>
-              <div className="px-3">
-                <Metrica
-                  etiqueta="Ganancia/u"
-                  valor={formatoSolesOpcional(ultima.gananciaUnidad)}
-                  color={colorGanancia(ultima.gananciaUnidad)}
-                />
-              </div>
-              <div className="pl-3">
-                <Metrica
-                  etiqueta="Ganancia/pack"
-                  valor={formatoSolesOpcional(ultima.gananciaPack)}
-                  color={colorGanancia(ultima.gananciaPack)}
-                />
-              </div>
-            </dl>
+            <ResumenRentabilidad compra={ultima} />
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] text-texto-tenue">
                 {formatoFecha(ultima.fecha)} · pack {ultima.unidades_por_pack} ·{' '}
                 {formatoSoles(ultima.precio_pack)}
-                {ultima.ventaPackDefinida
-                  ? ` · venta ${formatoSoles(ultima.ventaPack)} el pack`
-                  : ultima.ventaUnidadDefinida
-                    ? ` · venta ${formatoSoles(ultima.ventaUnidad)} /u`
-                    : ''}
               </p>
               <EtiquetaVariacion variacion={ultima.variacion} />
             </div>
