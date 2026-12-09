@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { BannerError, Spinner } from './Estados.jsx';
-import { IconoBolsa, IconoOjo } from './Iconos.jsx';
+import { IconoCandado, IconoInventario, IconoOjo } from './Iconos.jsx';
 
 function traducirErrorAuth(error) {
   const mensaje = error?.message ?? '';
@@ -51,23 +51,32 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col justify-center bg-gradient-to-br from-abarrotes via-abarrotes to-descartables px-5 py-10">
-      <div className="mx-auto w-full max-w-sm">
+    <div className="relative flex min-h-dvh flex-col justify-center overflow-hidden bg-fondo px-5 py-10">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-24 -top-28 h-72 w-72 rounded-full bg-abarrotes/15 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-32 -right-20 h-80 w-80 rounded-full bg-descartables/15 blur-3xl"
+      />
+
+      <div className="animar-entrada relative mx-auto w-full max-w-sm">
         <div className="text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 text-white backdrop-blur">
-            <IconoBolsa className="h-8 w-8" />
+          <div className="mx-auto flex h-[76px] w-[76px] items-center justify-center rounded-[22px] bg-gradient-to-br from-abarrotes to-descartables text-white shadow-[0_22px_50px_-20px_rgba(20,83,45,0.65)]">
+            <IconoInventario className="h-9 w-9" />
           </div>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-white">Inventario</h1>
-          <p className="mt-1 text-sm text-white/75">Abarrotes y descartables · Soles (S/)</p>
+          <h1 className="mt-5 text-[34px] font-bold leading-none tracking-[-0.03em]">Inventario</h1>
+          <p className="mt-2 text-[14px] text-texto-suave">Abarrotes y descartables en soles</p>
         </div>
 
         <form
           onSubmit={enviar}
           noValidate
-          className="mt-7 space-y-4 rounded-3xl bg-white p-5 shadow-2xl"
+          className="mt-8 space-y-4 rounded-[26px] bg-superficie p-5 shadow-[var(--shadow-elevada)] ring-1 ring-separador"
         >
           <div>
-            <label htmlFor="correo" className="text-sm font-semibold text-slate-700">
+            <label htmlFor="correo" className="etiqueta-campo">
               Correo
             </label>
             <input
@@ -80,15 +89,15 @@ export default function Login() {
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
               placeholder="tucorreo@ejemplo.com"
-              className="mt-1 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-slate-900 shadow-sm outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
+              className="campo mt-1.5"
             />
           </div>
 
           <div>
-            <label htmlFor="contrasena" className="text-sm font-semibold text-slate-700">
+            <label htmlFor="contrasena" className="etiqueta-campo">
               Contraseña
             </label>
-            <div className="relative mt-1">
+            <div className="relative mt-1.5">
               <input
                 id="contrasena"
                 type={mostrarContrasena ? 'text' : 'password'}
@@ -96,13 +105,13 @@ export default function Login() {
                 value={contrasena}
                 onChange={(e) => setContrasena(e.target.value)}
                 placeholder="••••••••"
-                className="min-h-12 w-full rounded-xl border border-slate-300 bg-white py-3 pl-3 pr-12 text-slate-900 shadow-sm outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
+                className="campo pr-12"
               />
               <button
                 type="button"
                 onClick={() => setMostrarContrasena((v) => !v)}
                 aria-label={mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center rounded-xl text-slate-500 hover:text-slate-800"
+                className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-texto-tenue transition active:scale-95"
               >
                 <IconoOjo abierto={mostrarContrasena} className="h-5 w-5" />
               </button>
@@ -114,20 +123,19 @@ export default function Login() {
           <button
             type="submit"
             disabled={enviando}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-abarrotes px-4 py-3 text-base font-semibold text-white shadow-lg shadow-abarrotes/20 transition active:scale-[0.99] disabled:opacity-60"
+            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-abarrotes px-4 text-[15px] font-semibold text-white shadow-lg shadow-abarrotes/20 transition active:scale-[0.99] disabled:opacity-60"
           >
             {enviando ? <Spinner className="h-5 w-5" /> : null}
             {enviando ? 'Ingresando…' : 'Ingresar'}
           </button>
 
-          <p className="text-center text-xs leading-relaxed text-slate-500">
-            El registro público está deshabilitado.
-            <br />
-            Solicita tu usuario al administrador.
-          </p>
+          <div className="flex items-center justify-center gap-1.5 pt-1 text-[11.5px] leading-relaxed text-texto-tenue">
+            <IconoCandado className="h-3.5 w-3.5 shrink-0" />
+            <p>Acceso privado · Sin registro público</p>
+          </div>
         </form>
 
-        <p className="mt-5 text-center text-[11px] text-white/60">
+        <p className="mt-6 text-center text-[11px] text-texto-tenue">
           Optimizado para celulares Android
         </p>
       </div>

@@ -1,12 +1,105 @@
 @import 'tailwindcss';
 
+/* Modo oscuro controlado por la clase .dark (automático, claro u oscuro). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
-  --color-abarrotes: #14532d;
-  --color-abarrotes-oscuro: #0b3a1f;
-  --color-abarrotes-suave: #dcfce7;
-  --color-descartables: #1e3a8a;
-  --color-descartables-oscuro: #172554;
-  --color-descartables-suave: #dbeafe;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Segoe UI Variable Text',
+    'Segoe UI', system-ui, Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --radius-ios: 1.25rem;
+
+  --shadow-tarjeta: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-elevada: 0 18px 50px -18px rgba(16, 24, 40, 0.28);
+  --shadow-barra: 0 -1px 0 rgba(60, 60, 67, 0.08), 0 -14px 40px -24px rgba(16, 24, 40, 0.35);
+}
+
+/* Tokens semánticos: las utilidades se resuelven contra variables que cambian en modo oscuro. */
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-superficie-3: var(--superficie-3);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-texto-tenue: var(--texto-tenue);
+  --color-separador: var(--separador);
+  --color-relleno: var(--relleno);
+  --color-acento: var(--acento);
+  --color-exito: var(--exito);
+  --color-exito-suave: var(--exito-suave);
+  --color-peligro: var(--peligro);
+  --color-peligro-suave: var(--peligro-suave);
+  --color-aviso: var(--aviso);
+  --color-aviso-suave: var(--aviso-suave);
+
+  --color-abarrotes: var(--inv-abarrotes);
+  --color-abarrotes-suave: var(--inv-abarrotes-suave);
+  --color-abarrotes-texto: var(--inv-abarrotes-texto);
+  --color-descartables: var(--inv-descartables);
+  --color-descartables-suave: var(--inv-descartables-suave);
+  --color-descartables-texto: var(--inv-descartables-texto);
+}
+
+:root {
+  color-scheme: light;
+
+  --fondo: #f2f2f7;
+  --superficie: #ffffff;
+  --superficie-2: #f2f2f7;
+  --superficie-3: #e5e5ea;
+  --texto: #1c1c1e;
+  --texto-suave: #6e6e73;
+  --texto-tenue: #8e8e93;
+  --separador: rgba(60, 60, 67, 0.13);
+  --relleno: rgba(118, 118, 128, 0.12);
+  --cristal: rgba(255, 255, 255, 0.8);
+  --acento: #14532d;
+
+  --inv-abarrotes: #14532d;
+  --inv-abarrotes-suave: #e3f2e8;
+  --inv-abarrotes-texto: #14532d;
+  --inv-descartables: #1e3a8a;
+  --inv-descartables-suave: #e6ecfb;
+  --inv-descartables-texto: #1e3a8a;
+
+  --exito: #248a3d;
+  --exito-suave: #e3f6e8;
+  --peligro: #d70015;
+  --peligro-suave: #fdecee;
+  --aviso: #a64b00;
+  --aviso-suave: #fdf0e3;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --fondo: #000000;
+  --superficie: #1c1c1e;
+  --superficie-2: #2c2c2e;
+  --superficie-3: #3a3a3c;
+  --texto: #f5f5f7;
+  --texto-suave: #a1a1a6;
+  --texto-tenue: #8e8e93;
+  --separador: rgba(84, 84, 88, 0.62);
+  --relleno: rgba(118, 118, 128, 0.26);
+  --cristal: rgba(28, 28, 30, 0.8);
+  --acento: #5ee08a;
+
+  --inv-abarrotes: #1f6b40;
+  --inv-abarrotes-suave: rgba(48, 209, 88, 0.16);
+  --inv-abarrotes-texto: #5ee08a;
+  --inv-descartables: #2b4a9e;
+  --inv-descartables-suave: rgba(90, 141, 255, 0.18);
+  --inv-descartables-texto: #8fb3ff;
+
+  --exito: #30d158;
+  --exito-suave: rgba(48, 209, 88, 0.16);
+  --peligro: #ff453a;
+  --peligro-suave: rgba(255, 69, 58, 0.16);
+  --aviso: #ff9f0a;
+  --aviso-suave: rgba(255, 159, 10, 0.16);
 }
 
 @layer base {
@@ -16,15 +109,9 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
-    font-family:
-      system-ui,
-      -apple-system,
-      'Segoe UI',
-      Roboto,
-      'Helvetica Neue',
-      Arial,
-      sans-serif;
+    @apply bg-fondo text-texto antialiased;
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
   }
 
   input,
@@ -40,6 +127,71 @@
   textarea {
     font-size: 16px;
   }
+
+  ::selection {
+    background: color-mix(in srgb, var(--acento) 22%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--acento) 70%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .campo {
+    @apply min-h-12 w-full rounded-[14px] bg-superficie-2 px-4 py-3 text-texto outline-none ring-1 ring-transparent transition;
+    @apply placeholder:text-texto-tenue focus:ring-2 focus:ring-acento/40;
+  }
+
+  .campo-error {
+    @apply ring-peligro/50 focus:ring-peligro/40;
+  }
+
+  .etiqueta-campo {
+    @apply text-[13px] font-medium text-texto-suave;
+  }
+
+  .tarjeta {
+    @apply rounded-[20px] bg-superficie ring-1 ring-separador;
+    box-shadow: var(--shadow-tarjeta);
+  }
+
+  .fila-ajuste {
+    @apply flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition active:bg-relleno;
+  }
+}
+
+@layer utilities {
+  .cristal {
+    background-color: var(--cristal);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+  }
+
+  .pb-seguro {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .pb-navegacion {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+
+  .pt-seguro {
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+  }
+
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .sin-scrollbar {
+    scrollbar-width: none;
+  }
+  .sin-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @keyframes entrada {
@@ -53,26 +205,65 @@
   }
 }
 
-.animar-entrada {
-  animation: entrada 0.22s ease-out both;
+@keyframes aparicion {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes hoja {
   from {
-    transform: translateY(100%);
+    opacity: 0;
+    transform: translateY(40px);
   }
   to {
+    opacity: 1;
     transform: translateY(0);
   }
 }
 
-.animar-hoja {
-  animation: hoja 0.25s ease-out both;
+@keyframes pulso-suave {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
 }
 
-.ocultar-scrollbar {
-  scrollbar-width: none;
+.animar-entrada {
+  animation: entrada 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.ocultar-scrollbar::-webkit-scrollbar {
-  display: none;
+
+.animar-vista {
+  animation: aparicion 0.24s ease-out both;
+}
+
+.animar-hoja {
+  animation: hoja 0.4s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.animar-pulso {
+  animation: pulso-suave 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animar-entrada,
+  .animar-vista,
+  .animar-hoja,
+  .animar-pulso {
+    animation: none !important;
+  }
+
+  * {
+    transition-duration: 0.01ms !important;
+  }
 }

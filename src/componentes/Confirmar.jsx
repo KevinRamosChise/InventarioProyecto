@@ -14,29 +14,29 @@ export default function Confirmar({
 }) {
   return (
     <Modal titulo={titulo} onCerrar={cargando ? () => {} : onCerrar}>
-      <div className="space-y-4">
+      <div className="space-y-5">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-peligro-suave text-peligro">
             <IconoEliminar className="h-5 w-5" />
           </div>
-          <div className="text-sm text-slate-600">
-            <p className="leading-relaxed">{mensaje}</p>
-            {detalle && <p className="mt-2 font-medium text-slate-800">{detalle}</p>}
+          <div className="text-[13.5px] leading-relaxed text-texto-suave">
+            <p>{mensaje}</p>
+            {detalle && <p className="mt-2 font-medium text-texto">{detalle}</p>}
           </div>
         </div>
 
         {error && (
-          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <p role="alert" className="rounded-[14px] bg-peligro-suave p-3 text-[13px] text-peligro">
             {error}
           </p>
         )}
 
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={onCerrar}
             disabled={cargando}
-            className="min-h-12 flex-1 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-50"
+            className="min-h-[50px] rounded-[14px] bg-superficie-2 px-4 text-[14px] font-semibold text-texto transition active:scale-[0.99] disabled:opacity-50"
           >
             Cancelar
           </button>
@@ -44,7 +44,7 @@ export default function Confirmar({
             type="button"
             onClick={onConfirmar}
             disabled={cargando}
-            className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white shadow disabled:opacity-60"
+            className="flex min-h-[50px] items-center justify-center gap-2 rounded-[14px] bg-peligro px-4 text-[14px] font-semibold text-white shadow-sm transition active:scale-[0.99] disabled:opacity-60"
           >
             {cargando ? <Spinner className="h-4 w-4" /> : null}
             {cargando ? 'Eliminando…' : textoConfirmar}

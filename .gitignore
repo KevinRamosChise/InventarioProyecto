@@ -17,6 +17,8 @@ dev-dist
 
 # Configuración local de herramientas (puede contener tokens MCP)
 opencode.json
+.agents/
+skills-lock.json
 
 # Editor / sistema
 .vscode/*

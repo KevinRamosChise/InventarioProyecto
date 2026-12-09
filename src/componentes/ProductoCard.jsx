@@ -2,59 +2,75 @@ import { analizarHistorial } from '../lib/calculos.js';
 import { formatoFecha, formatoSoles } from '../lib/formato.js';
 import { TEMAS } from '../lib/temas.js';
 import EtiquetaVariacion from './EtiquetaVariacion.jsx';
-import { IconoChevron, IconoEditar, IconoEliminar, IconoMas } from './Iconos.jsx';
+import {
+  IconoBolsa,
+  IconoChevron,
+  IconoEditar,
+  IconoEliminar,
+  IconoMas,
+} from './Iconos.jsx';
 
 function colorGanancia(valor) {
-  if (valor < 0) return 'text-red-600';
-  if (valor > 0) return 'text-emerald-700';
-  return 'text-slate-500';
+  if (valor < 0) return 'text-peligro';
+  if (valor > 0) return 'text-exito';
+  return 'text-texto-suave';
 }
 
-function HistorialItem({ compra, tema, onEditar, onEliminar }) {
+function Metrica({ etiqueta, valor, color = 'text-texto' }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[10.5px] font-medium leading-tight text-texto-suave">{etiqueta}</dt>
+      <dd className={`tnum mt-1 truncate text-[14px] font-semibold ${color}`}>{valor}</dd>
+    </div>
+  );
+}
+
+function HistorialItem({ compra, onEditar, onEliminar }) {
   const perdida = compra.gananciaUnidad < 0;
 
   return (
-    <li className="rounded-xl border border-slate-200 bg-white p-3">
+    <li className="rounded-[16px] bg-superficie p-3.5 ring-1 ring-separador">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-bold text-slate-800">{formatoFecha(compra.fecha)}</p>
+        <p className="text-[13px] font-semibold text-texto">{formatoFecha(compra.fecha)}</p>
         <EtiquetaVariacion variacion={compra.variacion} />
       </div>
 
-      <p className="mt-1 text-xs leading-relaxed text-slate-500">
+      <p className="mt-1 text-[11.5px] leading-relaxed text-texto-suave">
         Pack de {compra.unidades_por_pack} unid. a {formatoSoles(compra.precio_pack)} · Venta{' '}
         {formatoSoles(compra.venta_unidad)} por unidad
       </p>
 
-      <dl className="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-slate-50 p-2 text-center">
-        <div>
-          <dt className="text-[10px] leading-tight text-slate-500">Costo/u</dt>
-          <dd className="text-xs font-bold text-slate-800">{formatoSoles(compra.costoUnidad)}</dd>
+      <dl className="mt-3 grid grid-cols-3 divide-x divide-separador rounded-[12px] bg-superficie-2 px-1 py-2.5">
+        <div className="px-2">
+          <Metrica etiqueta="Costo/u" valor={formatoSoles(compra.costoUnidad)} />
         </div>
-        <div>
-          <dt className="text-[10px] leading-tight text-slate-500">Gan./u</dt>
-          <dd className={`text-xs font-bold ${colorGanancia(compra.gananciaUnidad)}`}>
-            {formatoSoles(compra.gananciaUnidad)}
-          </dd>
+        <div className="px-2">
+          <Metrica
+            etiqueta="Gan./u"
+            valor={formatoSoles(compra.gananciaUnidad)}
+            color={colorGanancia(compra.gananciaUnidad)}
+          />
         </div>
-        <div>
-          <dt className="text-[10px] leading-tight text-slate-500">Gan./pack</dt>
-          <dd className={`text-xs font-bold ${colorGanancia(compra.gananciaPack)}`}>
-            {formatoSoles(compra.gananciaPack)}
-          </dd>
+        <div className="px-2">
+          <Metrica
+            etiqueta="Gan./pack"
+            valor={formatoSoles(compra.gananciaPack)}
+            color={colorGanancia(compra.gananciaPack)}
+          />
         </div>
       </dl>
 
       {perdida && (
-        <p className="mt-2 text-[11px] font-semibold text-red-600">
+        <p className="mt-2 text-[11px] font-semibold text-peligro">
           Venta a pérdida en esta compra.
         </p>
       )}
 
-      <div className="mt-2 flex gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => onEditar(compra)}
-          className="flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 active:bg-slate-50"
+          className="flex min-h-12 items-center justify-center gap-1.5 rounded-[11px] bg-superficie-2 text-[12px] font-semibold text-texto transition active:scale-[0.99]"
         >
           <IconoEditar className="h-4 w-4" />
           Editar
@@ -62,7 +78,7 @@ function HistorialItem({ compra, tema, onEditar, onEliminar }) {
         <button
           type="button"
           onClick={() => onEliminar(compra)}
-          className="flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 text-xs font-semibold text-red-700 active:bg-red-100"
+          className="flex min-h-12 items-center justify-center gap-1.5 rounded-[11px] bg-peligro-suave text-[12px] font-semibold text-peligro transition active:scale-[0.99]"
         >
           <IconoEliminar className="h-4 w-4" />
           Eliminar
@@ -87,86 +103,96 @@ export default function ProductoCard({
 
   return (
     <article
-      className={`overflow-hidden rounded-2xl border border-slate-200 border-l-4 bg-white shadow-sm transition ${
-        expandido ? tema.bordeSuave : ''
-      } ${tema.bordeIzquierdo}`}
+      className={`overflow-hidden rounded-[20px] bg-superficie ring-1 ring-separador transition-shadow ${
+        expandido ? 'shadow-[var(--shadow-elevada)]' : 'shadow-[var(--shadow-tarjeta)]'
+      }`}
     >
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={expandido}
-        className="block w-full p-4 text-left active:bg-slate-50"
+        className="block w-full p-4 text-left transition active:bg-relleno/40"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="truncate text-[15px] font-bold text-slate-900">{producto.nombre}</h2>
-            {producto.detalle && (
-              <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">{producto.detalle}</p>
+        <div className="flex items-start gap-3">
+          <span
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] ${tema.fondoSuave} ${tema.texto}`}
+          >
+            <IconoBolsa className="h-5 w-5" />
+          </span>
+
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-[15px] font-semibold tracking-tight text-texto">
+              {producto.nombre}
+            </h2>
+            {producto.detalle ? (
+              <p className="mt-0.5 line-clamp-1 text-[12px] text-texto-suave">{producto.detalle}</p>
+            ) : (
+              <p className="mt-0.5 text-[12px] text-texto-tenue">
+                {historial.length} compra{historial.length === 1 ? '' : 's'} registrada
+                {historial.length === 1 ? '' : 's'}
+              </p>
             )}
           </div>
-          <span
-            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tema.iconoSuave}`}
-          >
+
+          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-relleno text-texto-tenue">
             <IconoChevron
-              className={`h-4 w-4 transition-transform ${expandido ? 'rotate-180' : ''}`}
+              className={`h-4 w-4 transition-transform duration-300 ${expandido ? 'rotate-180' : ''}`}
             />
           </span>
         </div>
 
         {ultima ? (
           <>
-            <dl className="mt-3 grid grid-cols-3 gap-2">
-              <div className="rounded-xl bg-slate-50 px-2 py-2 text-center">
-                <dt className="text-[10px] leading-tight text-slate-500">Costo/u</dt>
-                <dd className="mt-0.5 text-sm font-bold text-slate-900">
-                  {formatoSoles(ultima.costoUnidad)}
-                </dd>
+            <dl className="mt-4 grid grid-cols-3 divide-x divide-separador">
+              <div className="pr-2">
+                <Metrica etiqueta="Costo/u" valor={formatoSoles(ultima.costoUnidad)} />
               </div>
-              <div className="rounded-xl bg-slate-50 px-2 py-2 text-center">
-                <dt className="text-[10px] leading-tight text-slate-500">Venta/u</dt>
-                <dd className="mt-0.5 text-sm font-bold text-slate-900">
-                  {formatoSoles(ultima.venta_unidad)}
-                </dd>
+              <div className="px-3">
+                <Metrica etiqueta="Venta/u" valor={formatoSoles(ultima.venta_unidad)} />
               </div>
-              <div className="rounded-xl bg-slate-50 px-2 py-2 text-center">
-                <dt className="text-[10px] leading-tight text-slate-500">Gan./u</dt>
-                <dd className={`mt-0.5 text-sm font-bold ${colorGanancia(ultima.gananciaUnidad)}`}>
-                  {formatoSoles(ultima.gananciaUnidad)}
-                </dd>
+              <div className="pl-3">
+                <Metrica
+                  etiqueta="Ganancia/u"
+                  valor={formatoSoles(ultima.gananciaUnidad)}
+                  color={colorGanancia(ultima.gananciaUnidad)}
+                />
               </div>
             </dl>
 
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[11px] text-slate-500">
-                {formatoFecha(ultima.fecha)} · Pack {ultima.unidades_por_pack} unid. ·{' '}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] text-texto-tenue">
+                {formatoFecha(ultima.fecha)} · pack {ultima.unidades_por_pack} ·{' '}
                 {formatoSoles(ultima.precio_pack)}
               </p>
               <EtiquetaVariacion variacion={ultima.variacion} />
             </div>
 
             {ultima.gananciaUnidad < 0 && (
-              <p className="mt-2 text-[11px] font-semibold text-red-600">
-                ⚠ Estás vendiendo a pérdida.
+              <p className="mt-2 text-[11px] font-semibold text-peligro">
+                Estás vendiendo a pérdida.
               </p>
             )}
           </>
         ) : (
-          <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">
+          <p className="mt-4 rounded-[12px] bg-superficie-2 px-3 py-2.5 text-[12px] text-texto-suave">
             Sin compras registradas.
           </p>
         )}
       </button>
 
       {expandido && (
-        <div className="border-t border-slate-100 bg-slate-50/60 p-4">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
-              Historial ({historial.length})
-            </h3>
+        <div className="animar-vista border-t border-separador bg-superficie-2/70 p-3.5">
+          <div className="mb-3 flex items-center justify-between gap-2 px-0.5">
+            <div className="flex items-center gap-2">
+              <h3 className="text-[13px] font-semibold text-texto">Historial</h3>
+              <span className="rounded-full bg-relleno px-2 py-0.5 text-[10px] font-semibold text-texto-suave">
+                {historial.length}
+              </span>
+            </div>
             <button
               type="button"
               onClick={() => onAgregarCompra(producto)}
-              className={`flex min-h-12 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-white shadow-sm ${tema.fondo}`}
+              className={`flex min-h-12 items-center gap-1.5 rounded-[12px] px-3.5 text-[12px] font-semibold text-white shadow-sm transition active:scale-[0.98] ${tema.fondo}`}
             >
               <IconoMas className="h-4 w-4" />
               Agregar compra
@@ -174,16 +200,15 @@ export default function ProductoCard({
           </div>
 
           {historial.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-center text-sm text-slate-500">
+            <p className="rounded-[16px] bg-superficie p-4 text-center text-[13px] text-texto-suave ring-1 ring-separador">
               Este producto todavía no tiene compras.
             </p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="space-y-2.5">
               {historial.map((compra) => (
                 <HistorialItem
                   key={compra.id}
                   compra={compra}
-                  tema={tema}
                   onEditar={onEditarCompra}
                   onEliminar={onEliminarCompra}
                 />
@@ -194,7 +219,7 @@ export default function ProductoCard({
           <button
             type="button"
             onClick={() => onEliminarProducto(producto)}
-            className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white text-xs font-semibold text-red-600 active:bg-red-50"
+            className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-superficie text-[12px] font-semibold text-peligro ring-1 ring-separador transition active:scale-[0.99]"
           >
             <IconoEliminar className="h-4 w-4" />
             Eliminar producto

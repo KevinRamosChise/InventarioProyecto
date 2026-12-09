@@ -4,10 +4,10 @@ export default function EtiquetaVariacion({ variacion, className = '' }) {
   if (!variacion) return null;
 
   const estilos = {
-    subio: 'bg-red-50 text-red-700 border-red-200',
-    bajo: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    igual: 'bg-slate-100 text-slate-600 border-slate-200',
-    primero: 'bg-slate-100 text-slate-600 border-slate-200',
+    subio: 'bg-peligro-suave text-peligro',
+    bajo: 'bg-exito-suave text-exito',
+    igual: 'bg-relleno text-texto-suave',
+    primero: 'bg-relleno text-texto-suave',
   };
 
   let contenido;
@@ -27,7 +27,7 @@ export default function EtiquetaVariacion({ variacion, className = '' }) {
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none ${
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none ${
         estilos[variacion.estado] ?? estilos.igual
       } ${className}`}
     >

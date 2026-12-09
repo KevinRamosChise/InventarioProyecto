@@ -1,23 +1,11 @@
 import { useState } from 'react';
 import { crearProductoConCompra } from '../lib/datos.js';
 import { hoyISO } from '../lib/formato.js';
+import { LISTA_INVENTARIOS, TEMAS } from '../lib/temas.js';
 import { compraDesdeFormulario, validarCompra, validarNombre } from '../lib/validacion.js';
 import CamposCompra from './CamposCompra.jsx';
 import { Spinner } from './Estados.jsx';
 import Modal from './Modal.jsx';
-
-const inventarios = [
-  {
-    valor: 'abarrotes',
-    etiqueta: 'Abarrotes/Varios',
-    activo: 'bg-abarrotes text-white border-abarrotes',
-  },
-  {
-    valor: 'descartables',
-    etiqueta: 'Descartables',
-    activo: 'bg-descartables text-white border-descartables',
-  },
-];
 
 export default function FormularioProducto({
   inventarioInicial,
@@ -37,6 +25,8 @@ export default function FormularioProducto({
   const [errores, setErrores] = useState({});
   const [errorServidor, setErrorServidor] = useState('');
   const [guardando, setGuardando] = useState(false);
+
+  const tema = TEMAS[inventario] ?? TEMAS.abarrotes;
 
   function cambiarValor(campo, valor) {
     setValores((previos) => ({ ...previos, [campo]: valor }));
@@ -83,30 +73,35 @@ export default function FormularioProducto({
       etiqueta="Inventario"
       onCerrar={guardando ? () => {} : onCerrar}
     >
-      <form onSubmit={enviar} className="space-y-4" noValidate>
+      <form onSubmit={enviar} className="space-y-5" noValidate>
         <div>
-          <span className="text-sm font-semibold text-slate-700">Inventario</span>
-          <div className="mt-1 grid grid-cols-2 gap-2" role="group" aria-label="Inventario">
-            {inventarios.map((opcion) => (
-              <button
-                key={opcion.valor}
-                type="button"
-                aria-pressed={inventario === opcion.valor}
-                onClick={() => setInventario(opcion.valor)}
-                className={`min-h-12 rounded-xl border px-2 text-sm font-semibold transition ${
-                  inventario === opcion.valor
-                    ? opcion.activo
-                    : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {opcion.etiqueta}
-              </button>
-            ))}
+          <span className="etiqueta-campo">Inventario</span>
+          <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Inventario">
+            {LISTA_INVENTARIOS.map((clave) => {
+              const t = TEMAS[clave];
+              const activo = inventario === clave;
+              return (
+                <button
+                  key={clave}
+                  type="button"
+                  aria-pressed={activo}
+                  onClick={() => setInventario(clave)}
+                  className={`flex min-h-12 items-center justify-center gap-2 rounded-[14px] px-2 text-[13px] font-semibold transition active:scale-[0.99] ${
+                    activo
+                      ? `${t.fondo} text-white shadow-sm`
+                      : 'bg-superficie-2 text-texto-suave'
+                  }`}
+                >
+                  <span className={`h-2 w-2 rounded-full ${activo ? 'bg-white/80' : t.punto}`} />
+                  {t.nombre}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         <div>
-          <label htmlFor="producto-nombre" className="text-sm font-semibold text-slate-700">
+          <label htmlFor="producto-nombre" className="etiqueta-campo">
             Nombre
           </label>
           <input
@@ -119,20 +114,16 @@ export default function FormularioProducto({
             }}
             autoComplete="off"
             placeholder="Ej. Servilletas Elite Verde"
-            className={`mt-1 min-h-12 w-full rounded-xl border bg-white px-3 py-3 shadow-sm outline-none transition focus:ring-2 ${
-              errores.nombre
-                ? 'border-red-400 focus:ring-red-100'
-                : 'border-slate-300 focus:ring-slate-200'
-            }`}
+            className={`campo mt-1.5 ${errores.nombre ? 'campo-error' : ''}`}
           />
           {errores.nombre && (
-            <p className="mt-1 text-xs font-medium text-red-600">{errores.nombre}</p>
+            <p className="mt-1.5 text-[12px] font-medium text-peligro">{errores.nombre}</p>
           )}
         </div>
 
         <div>
-          <label htmlFor="producto-detalle" className="text-sm font-semibold text-slate-700">
-            Detalle <span className="font-normal text-slate-400">(opcional)</span>
+          <label htmlFor="producto-detalle" className="etiqueta-campo">
+            Detalle <span className="font-normal text-texto-tenue">(opcional)</span>
           </label>
           <textarea
             id="producto-detalle"
@@ -141,12 +132,12 @@ export default function FormularioProducto({
             rows={2}
             maxLength={300}
             placeholder="Marca, tamaño, presentación…"
-            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 shadow-sm outline-none transition focus:ring-2 focus:ring-slate-200"
+            className="campo mt-1.5 resize-none"
           />
         </div>
 
-        <div className="border-t border-slate-100 pt-4">
-          <h3 className="mb-3 text-sm font-bold text-slate-800">Primera compra</h3>
+        <div className="border-t border-separador pt-5">
+          <h3 className="mb-3 text-[13px] font-semibold text-texto">Primera compra</h3>
           <CamposCompra
             valores={valores}
             onCambio={cambiarValor}
@@ -156,29 +147,27 @@ export default function FormularioProducto({
         </div>
 
         {errorServidor && (
-          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <p role="alert" className="rounded-[14px] bg-peligro-suave p-3 text-[13px] text-peligro">
             {errorServidor}
           </p>
         )}
 
-        <div className="flex gap-2 pt-1">
+        <div className="grid grid-cols-2 gap-2 pt-1">
           <button
             type="button"
             onClick={onCerrar}
             disabled={guardando}
-            className="min-h-12 flex-1 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-50"
+            className="min-h-[50px] rounded-[14px] bg-superficie-2 px-4 text-[14px] font-semibold text-texto transition active:scale-[0.99] disabled:opacity-50"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={guardando}
-            className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white shadow disabled:opacity-60 ${
-              inventario === 'abarrotes' ? 'bg-abarrotes' : 'bg-descartables'
-            }`}
+            className={`flex min-h-[50px] items-center justify-center gap-2 rounded-[14px] px-4 text-[14px] font-semibold text-white shadow-sm transition active:scale-[0.99] disabled:opacity-60 ${tema.fondo}`}
           >
             {guardando ? <Spinner className="h-4 w-4" /> : null}
-            {guardando ? 'Guardando…' : 'Guardar producto'}
+            {guardando ? 'Guardando…' : 'Guardar'}
           </button>
         </div>
       </form>

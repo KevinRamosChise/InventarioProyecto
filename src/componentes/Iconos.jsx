@@ -1,7 +1,7 @@
 const base = {
   fill: 'none',
   stroke: 'currentColor',
-  strokeWidth: 2,
+  strokeWidth: 1.8,
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
 };
@@ -45,6 +45,14 @@ export function IconoChevron(props) {
   return (
     <Svg {...props}>
       <path d="M6 9l6 6 6-6" />
+    </Svg>
+  );
+}
+
+export function IconoFlecha(props) {
+  return (
+    <Svg {...props}>
+      <path d="M9 6l6 6-6 6" />
     </Svg>
   );
 }
@@ -121,6 +129,80 @@ export function IconoOjo({ abierto = true, ...props }) {
           <path d="M6.2 6.2C3.4 8.1 2 12 2 12s3.5 6 10 6a9.7 9.7 0 0 0 4-.8" />
         </>
       )}
+    </Svg>
+  );
+}
+
+export function IconoInventario(props) {
+  return (
+    <Svg {...props}>
+      <path d="M4 8.5 12 4l8 4.5v9L12 22l-8-4.5v-9Z" />
+      <path d="M4 8.5 12 13l8-4.5" />
+      <path d="M12 13v9" />
+    </Svg>
+  );
+}
+
+export function IconoResumen(props) {
+  return (
+    <Svg {...props}>
+      <path d="M5 20V11" />
+      <path d="M12 20V4" />
+      <path d="M19 20v-6" />
+    </Svg>
+  );
+}
+
+export function IconoCuenta(props) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+    </Svg>
+  );
+}
+
+export function IconoSol(props) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </Svg>
+  );
+}
+
+export function IconoLuna(props) {
+  return (
+    <Svg {...props}>
+      <path d="M20 13.5A8 8 0 0 1 10.5 4a8 8 0 1 0 9.5 9.5Z" />
+    </Svg>
+  );
+}
+
+export function IconoSistema(props) {
+  return (
+    <Svg {...props}>
+      <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+      <path d="M11 18.5h2" />
+    </Svg>
+  );
+}
+
+export function IconoTendencia(props) {
+  return (
+    <Svg {...props}>
+      <path d="M3 17l6-6 4 4 8-8" />
+      <path d="M15 7h6v6" />
+    </Svg>
+  );
+}
+
+export function IconoCandado(props) {
+  return (
+    <Svg {...props}>
+      <rect x="5" y="10" width="14" height="11" rx="2.5" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+      <path d="M12 15v2" />
     </Svg>
   );
 }

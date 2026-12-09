@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { calcularCifras, ultimaCompra } from '../lib/calculos.js';
 import { actualizarCompra, agregarCompra } from '../lib/datos.js';
 import { formatoFecha, formatoSoles, hoyISO } from '../lib/formato.js';
+import { TEMAS } from '../lib/temas.js';
 import { compraDesdeFormulario, validarCompra } from '../lib/validacion.js';
 import CamposCompra from './CamposCompra.jsx';
 import { Spinner } from './Estados.jsx';
@@ -9,6 +10,7 @@ import Modal from './Modal.jsx';
 
 export default function FormularioCompra({ producto, compra, onCerrar, onGuardado }) {
   const anterior = compra ? null : ultimaCompra(producto.compras);
+  const tema = TEMAS[producto.inventario] ?? TEMAS.abarrotes;
 
   const [valores, setValores] = useState(() =>
     compra
@@ -74,17 +76,20 @@ export default function FormularioCompra({ producto, compra, onCerrar, onGuardad
     <Modal
       titulo={compra ? 'Editar compra' : 'Nueva compra'}
       subtitulo={producto.nombre}
-      etiqueta={producto.inventario === 'abarrotes' ? 'Abarrotes/Varios' : 'Descartables'}
+      etiqueta={tema.nombre}
       onCerrar={guardando ? () => {} : onCerrar}
     >
-      <form onSubmit={enviar} className="space-y-4" noValidate>
+      <form onSubmit={enviar} className="space-y-5" noValidate>
         {anterior && cifrasAnterior && (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
-            <p className="font-semibold text-slate-700">Compra anterior</p>
-            <p className="mt-0.5">
+          <div className="rounded-[16px] bg-superficie-2 p-3.5 text-[12px] leading-relaxed text-texto-suave">
+            <p className="font-semibold text-texto">Compra anterior</p>
+            <p className="mt-1">
               {formatoFecha(anterior.fecha)} · {anterior.unidades_por_pack} unid. por pack ·{' '}
               {formatoSoles(anterior.precio_pack)} el pack · costo{' '}
-              {formatoSoles(cifrasAnterior.costoUnidad)} por unidad
+              <span className="tnum font-medium text-texto">
+                {formatoSoles(cifrasAnterior.costoUnidad)}
+              </span>{' '}
+              por unidad
             </p>
           </div>
         )}
@@ -97,26 +102,24 @@ export default function FormularioCompra({ producto, compra, onCerrar, onGuardad
         />
 
         {errorServidor && (
-          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <p role="alert" className="rounded-[14px] bg-peligro-suave p-3 text-[13px] text-peligro">
             {errorServidor}
           </p>
         )}
 
-        <div className="flex gap-2 pt-1">
+        <div className="grid grid-cols-2 gap-2 pt-1">
           <button
             type="button"
             onClick={onCerrar}
             disabled={guardando}
-            className="min-h-12 flex-1 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-50"
+            className="min-h-[50px] rounded-[14px] bg-superficie-2 px-4 text-[14px] font-semibold text-texto transition active:scale-[0.99] disabled:opacity-50"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={guardando}
-            className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white shadow disabled:opacity-60 ${
-              producto.inventario === 'abarrotes' ? 'bg-abarrotes' : 'bg-descartables'
-            }`}
+            className={`flex min-h-[50px] items-center justify-center gap-2 rounded-[14px] px-4 text-[14px] font-semibold text-white shadow-sm transition active:scale-[0.99] disabled:opacity-60 ${tema.fondo}`}
           >
             {guardando ? <Spinner className="h-4 w-4" /> : null}
             {guardando ? 'Guardando…' : 'Guardar'}

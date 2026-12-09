@@ -156,12 +156,15 @@ npm run dev
 Flujo recomendado:
 
 1. Inicia sesión.
-2. Elige la pestaña **Abarrotes/Varios** o **Descartables**.
-3. Con **Nuevo**, registra un producto y su primera compra.
-4. Toca un producto para ver su historial.
-5. Usa **Agregar compra**, **Editar** o **Eliminar** (siempre pide confirmación).
-6. Busca por nombre con el campo superior.
-7. Prueba la instalación PWA desde Chrome en Android (menú → **Instalar aplicación**).
+2. Usa la navegación inferior: **Inventario**, **Resumen** o **Cuenta**.
+3. En **Inventario**, elige la pestaña **Abarrotes/Varios** o **Descartables**.
+4. Con **Nuevo**, registra un producto y su primera compra.
+5. Toca un producto para ver su historial.
+6. Usa **Agregar compra**, **Editar** o **Eliminar** (siempre pide confirmación).
+7. Busca por nombre con el campo superior.
+8. En **Resumen** verás totales, distribución, ganancia estimada y alertas de precio.
+9. En **Cuenta** cambia entre tema del sistema, claro u oscuro e instala la PWA.
+10. Prueba la instalación desde Chrome en Android (menú → **Instalar aplicación**).
 
 ### Scripts disponibles
 
@@ -228,10 +231,20 @@ variaciones. Si la ganancia por unidad es negativa, se muestra en rojo y con la 
 
 ## 7. Diseño
 
-- Mobile-first, optimizado para 360–430 px; el contenido se centra con ancho máximo de 430 px.
-- Botones táctiles de al menos 48 px, campos con `inputMode="numeric"` / `"decimal"` para abrir
-  el teclado numérico en Android.
-- Verde `#14532d` para **Abarrotes/Varios** y azul `#1e3a8a` para **Descartables**.
+Rediseño inspirado en Apple Human Interface Guidelines, adaptado a una app de inventario:
+
+- Mobile-first real: barra de navegación inferior fija (Inventario, Resumen, Cuenta), hojas
+  modales desde abajo, áreas seguras de iOS/Android y botones de al menos 48 px.
+- Escritorio: barra lateral fija, contenido centrado y tarjetas en dos columnas.
+- Tipografía del sistema (SF Pro en Apple, Segoe UI/Roboto en el resto), jerarquías amplias y
+  números tabulares para precios.
+- Tokens semánticos de color con **modo claro, oscuro y automático** (persistido y aplicado antes
+  del primer pintado para evitar destellos).
+- Superficies blancas/grises suaves, esquinas de 14–26 px, sombras discretas y vidrio esmerilado
+  en barras y hojas.
+- Verde `#14532d` para **Abarrotes/Varios** y azul `#1e3a8a` para **Descartables**, con variantes
+  legibles en modo oscuro.
+- Animaciones cortas y respetuosas de `prefers-reduced-motion`.
 - Estados de carga (esqueletos), lista vacía, sin resultados y errores con opción de reintentar.
 - Confirmación obligatoria antes de eliminar productos o compras.
 - PWA con manifest, iconos 192/512/maskable y actualización automática del service worker.
@@ -321,20 +334,24 @@ Repite `vercel env add` para `preview` y `development` si quieres esos entornos.
 │  └─ generar-iconos.mjs
 ├─ src/
 │  ├─ componentes/
+│  │  ├─ BarraNavegacion.jsx      # Pestañas móviles + barra lateral
 │  │  ├─ CalculoCompra.jsx        # Cálculo en vivo + aviso de pérdida
 │  │  ├─ CamposCompra.jsx         # Fecha, unidades, precios
 │  │  ├─ Confirmar.jsx
+│  │  ├─ Cuenta.jsx               # Perfil, tema e instalación PWA
 │  │  ├─ Estados.jsx              # Carga, vacío, error, configuración
 │  │  ├─ EtiquetaVariacion.jsx    # ▲ / ▼ / Sin cambio
 │  │  ├─ FormularioCompra.jsx
 │  │  ├─ FormularioProducto.jsx
-│  │  ├─ InventarioApp.jsx        # Pestañas, búsqueda, CRUD
+│  │  ├─ InventarioApp.jsx        # Vistas, búsqueda, CRUD, navegación
 │  │  ├─ Login.jsx
 │  │  ├─ Modal.jsx
 │  │  ├─ ProductoCard.jsx
+│  │  ├─ Resumen.jsx              # Totales y alertas calculadas
 │  │  └─ Iconos.jsx
 │  ├─ hooks/
-│  │  └─ useInstalacionPWA.js
+│  │  ├─ useInstalacionPWA.js
+│  │  └─ useTema.js               # Claro / oscuro / automático
 │  ├─ lib/
 │  │  ├─ calculos.js              # Lógica pura
 │  │  ├─ calculos.test.js

@@ -1,4 +1,4 @@
-import { IconoAlerta, IconoBolsa, IconoCerrar } from './Iconos.jsx';
+import { IconoAlerta, IconoBolsa, IconoCerrar, IconoInventario } from './Iconos.jsx';
 
 export function Spinner({ className = 'h-5 w-5' }) {
   return (
@@ -12,35 +12,38 @@ export function Spinner({ className = 'h-5 w-5' }) {
 
 export function PantallaCargaInicial() {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-gradient-to-br from-abarrotes via-abarrotes to-descartables px-6 text-white">
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
-        <IconoBolsa className="h-8 w-8" />
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-fondo px-6">
+      <div className="flex h-[76px] w-[76px] items-center justify-center rounded-[22px] bg-gradient-to-br from-abarrotes to-descartables text-white shadow-[0_20px_45px_-18px_rgba(20,83,45,0.6)]">
+        <IconoInventario className="h-9 w-9" />
       </div>
-      <Spinner className="h-7 w-7" />
-      <p className="text-sm text-white/80">Cargando inventario…</p>
+      <div className="flex items-center gap-2 text-texto-suave">
+        <Spinner className="h-4 w-4 text-acento" />
+        <p className="text-[14px]">Cargando inventario…</p>
+      </div>
     </div>
   );
 }
 
 export function PantallaConfiguracion() {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-slate-50 p-5">
-      <div className="w-full max-w-md rounded-2xl border border-amber-200 bg-white p-6 shadow-sm">
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+    <div className="flex min-h-dvh items-center justify-center bg-fondo p-5">
+      <div className="w-full max-w-md rounded-[24px] bg-superficie p-6 shadow-[var(--shadow-elevada)] ring-1 ring-separador">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-[14px] bg-aviso-suave text-aviso">
           <IconoAlerta className="h-6 w-6" />
         </div>
-        <h1 className="text-lg font-bold text-slate-900">Falta configurar Supabase</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Crea un archivo <code className="rounded bg-slate-100 px-1">.env.local</code> en la raíz
-          del proyecto con estas variables y reinicia el servidor:
+        <h1 className="text-[20px] font-semibold tracking-tight">Falta configurar Supabase</h1>
+        <p className="mt-2 text-[14px] leading-relaxed text-texto-suave">
+          Crea un archivo <code className="rounded bg-relleno px-1.5 py-0.5 text-[12px]">.env.local</code>{' '}
+          en la raíz del proyecto con estas variables y reinicia el servidor:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-xl bg-slate-900 p-3 text-xs text-slate-100">
+        <pre className="mt-3 overflow-x-auto rounded-[14px] bg-superficie-2 p-4 text-[11px] leading-relaxed text-texto">
 {`VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
 VITE_SUPABASE_ANON_KEY=tu-anon-key-publica`}
         </pre>
-        <p className="mt-3 text-xs text-slate-500">
-          Usa solo la clave pública <strong>anon</strong>. Nunca la clave{' '}
-          <strong>service_role</strong>. Puedes guiarte con <code>.env.example</code> y el README.
+        <p className="mt-3 text-[12px] leading-relaxed text-texto-tenue">
+          Usa solo la clave pública <strong className="font-semibold text-texto-suave">anon</strong>.
+          Nunca la clave <strong className="font-semibold text-texto-suave">service_role</strong>.
+          Puedes guiarte con <code>.env.example</code> y el README.
         </p>
       </div>
     </div>
@@ -52,7 +55,7 @@ export function BannerError({ mensaje, onCerrar, accion }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+      className="flex items-start gap-3 rounded-[16px] bg-peligro-suave p-3.5 text-[13px] text-peligro"
     >
       <IconoAlerta className="mt-0.5 h-5 w-5 shrink-0" />
       <p className="flex-1 leading-snug">{mensaje}</p>
@@ -62,7 +65,7 @@ export function BannerError({ mensaje, onCerrar, accion }) {
           type="button"
           onClick={onCerrar}
           aria-label="Cerrar aviso"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-red-700 hover:bg-red-100"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-peligro/10 transition active:scale-95"
         >
           <IconoCerrar className="h-4 w-4" />
         </button>
@@ -71,15 +74,15 @@ export function BannerError({ mensaje, onCerrar, accion }) {
   );
 }
 
-export function ListaVacia({ titulo, texto, accion }) {
+export function ListaVacia({ titulo, texto, accion, icono: Icono = IconoBolsa }) {
   return (
-    <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
-      <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-        <IconoBolsa className="h-7 w-7" />
+    <div className="animar-entrada rounded-[22px] bg-superficie px-6 py-12 text-center ring-1 ring-separador">
+      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-relleno text-texto-tenue">
+        <Icono className="h-7 w-7" />
       </div>
-      <h2 className="font-semibold text-slate-800">{titulo}</h2>
-      <p className="mx-auto mt-1 max-w-xs text-sm text-slate-500">{texto}</p>
-      {accion && <div className="mt-4">{accion}</div>}
+      <h2 className="text-[16px] font-semibold tracking-tight">{titulo}</h2>
+      <p className="mx-auto mt-1.5 max-w-xs text-[13px] leading-relaxed text-texto-suave">{texto}</p>
+      {accion && <div className="mt-5">{accion}</div>}
     </div>
   );
 }
@@ -88,12 +91,18 @@ export function EsqueletoLista() {
   return (
     <div className="space-y-3" aria-hidden="true">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="animate-pulse rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="h-4 w-2/3 rounded bg-slate-200" />
-          <div className="mt-2 h-3 w-1/3 rounded bg-slate-100" />
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <div className="h-8 rounded bg-slate-100" />
-            <div className="h-8 rounded bg-slate-100" />
+        <div key={i} className="tarjeta animar-pulso p-4">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-[12px] bg-relleno" />
+            <div className="flex-1">
+              <div className="h-3.5 w-2/3 rounded-full bg-relleno" />
+              <div className="mt-2 h-2.5 w-1/3 rounded-full bg-relleno" />
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            <div className="h-9 rounded-[10px] bg-relleno" />
+            <div className="h-9 rounded-[10px] bg-relleno" />
+            <div className="h-9 rounded-[10px] bg-relleno" />
           </div>
         </div>
       ))}

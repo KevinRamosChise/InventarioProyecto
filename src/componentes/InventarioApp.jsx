@@ -4,19 +4,20 @@ import { eliminarCompra, eliminarProducto, listarProductos } from '../lib/datos.
 import { formatoFecha, formatoSoles } from '../lib/formato.js';
 import { supabase } from '../lib/supabase.js';
 import { LISTA_INVENTARIOS, TEMAS } from '../lib/temas.js';
+import BarraNavegacion from './BarraNavegacion.jsx';
 import Confirmar from './Confirmar.jsx';
+import Cuenta from './Cuenta.jsx';
 import { BannerError, EsqueletoLista, ListaVacia, Spinner } from './Estados.jsx';
 import FormularioCompra from './FormularioCompra.jsx';
 import FormularioProducto from './FormularioProducto.jsx';
 import {
-  IconoBolsa,
   IconoBuscar,
   IconoCerrar,
-  IconoDescargar,
+  IconoInventario,
   IconoMas,
-  IconoSalir,
 } from './Iconos.jsx';
 import ProductoCard from './ProductoCard.jsx';
+import Resumen from './Resumen.jsx';
 
 function normalizar(texto) {
   return String(texto ?? '')
@@ -26,7 +27,8 @@ function normalizar(texto) {
     .trim();
 }
 
-export default function InventarioApp({ sesion }) {
+export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
+  const [vista, setVista] = useState('inventario');
   const [inventario, setInventario] = useState('abarrotes');
   const [busqueda, setBusqueda] = useState('');
   const [productos, setProductos] = useState([]);
@@ -62,6 +64,10 @@ export default function InventarioApp({ sesion }) {
   }, [cargar]);
 
   useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [vista]);
+
+  useEffect(() => {
     if (!toast) return undefined;
     const temporizador = setTimeout(() => setToast(''), 3200);
     return () => clearTimeout(temporizador);
@@ -90,6 +96,25 @@ export default function InventarioApp({ sesion }) {
 
   function alternarProducto(id) {
     setExpandidoId((actual) => (actual === id ? null : id));
+  }
+
+  function irA(clave) {
+    setVista(clave);
+    setExpandidoId(null);
+  }
+
+  function irAInventario(clave) {
+    setInventario(clave);
+    setBusqueda('');
+    setVista('inventario');
+    setExpandidoId(null);
+  }
+
+  function verProducto(producto) {
+    setInventario(producto.inventario);
+    setBusqueda(producto.nombre);
+    setVista('inventario');
+    setExpandidoId(producto.id);
   }
 
   async function alGuardar(mensaje) {
@@ -145,184 +170,194 @@ export default function InventarioApp({ sesion }) {
   const busquedaLimpia = busqueda.trim();
 
   return (
-    <div className="min-h-dvh bg-slate-50">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-md items-center gap-3 px-4 py-2">
-          <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${tema.fondo}`}
-          >
-            <IconoBolsa className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-base font-bold leading-tight text-slate-900">Inventario</h1>
-            <p className="truncate text-[11px] text-slate-500">{sesion.user.email}</p>
-          </div>
-          <button
-            type="button"
-            onClick={salir}
-            disabled={saliendo}
-            className="flex min-h-12 items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 active:bg-slate-50 disabled:opacity-50"
-          >
-            {saliendo ? <Spinner className="h-4 w-4" /> : <IconoSalir className="h-4 w-4" />}
-            Salir
-          </button>
-        </div>
-      </header>
+    <div className="min-h-dvh bg-fondo text-texto">
+      <BarraNavegacion
+        vista={vista}
+        onCambiar={irA}
+        sesion={sesion}
+        onSalir={salir}
+        saliendo={saliendo}
+      />
 
-      <main className="mx-auto w-full max-w-md space-y-3 px-4 pb-32 pt-4">
-        {puedeInstalar && (
-          <button
-            type="button"
-            onClick={instalar}
-            className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white px-3 py-2 text-left shadow-sm active:bg-slate-50"
-          >
-            <span
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tema.iconoSuave}`}
-            >
-              <IconoDescargar className="h-5 w-5" />
-            </span>
-            <span className="flex-1">
-              <span className="block text-sm font-semibold text-slate-800">
-                Instalar en tu celular
-              </span>
-              <span className="block text-xs text-slate-500">Úsala como app desde Android</span>
-            </span>
-          </button>
-        )}
-
-        <div
-          className="grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 p-1.5"
-          role="tablist"
-          aria-label="Inventarios"
-        >
-          {LISTA_INVENTARIOS.map((clave) => {
-            const t = TEMAS[clave];
-            const activo = inventario === clave;
-            return (
-              <button
-                key={clave}
-                type="button"
-                role="tab"
-                aria-selected={activo}
-                onClick={() => cambiarInventario(clave)}
-                className={`flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition ${
-                  activo
-                    ? `bg-white shadow-sm ring-1 ring-slate-200 ${t.texto}`
-                    : 'text-slate-500 active:bg-slate-200/60'
-                }`}
-              >
-                <span className="truncate">{t.nombre}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                    activo ? t.fondoSuave : 'bg-slate-200 text-slate-600'
-                  }`}
+      <div className="lg:pl-[260px]">
+        <main className="mx-auto w-full max-w-2xl px-4 pb-navegacion pt-4 sm:px-6 lg:max-w-3xl lg:pb-16 lg:pt-10">
+          {vista === 'inventario' && (
+            <div className="animar-vista space-y-4">
+              <header className="flex items-end justify-between gap-3 pt-1">
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-medium text-texto-suave">
+                    {tema.descripcion}
+                  </p>
+                  <h1 className="text-[34px] font-bold leading-tight tracking-[-0.03em]">
+                    Inventario
+                  </h1>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNuevoProducto({})}
+                  className={`mb-1 hidden min-h-12 items-center gap-1.5 rounded-[12px] px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98] lg:flex ${tema.fondo}`}
                 >
-                  {cantidades[clave]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  <IconoMas className="h-4 w-4" />
+                  Nuevo producto
+                </button>
+              </header>
 
-        <div className="relative">
-          <IconoBuscar className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar por nombre…"
-            aria-label="Buscar producto por nombre"
-            className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white py-3 pl-10 pr-12 text-slate-900 shadow-sm outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200 [&::-webkit-search-cancel-button]:hidden"
-          />
-          {busquedaLimpia && (
-            <button
-              type="button"
-              onClick={() => setBusqueda('')}
-              aria-label="Limpiar búsqueda"
-              className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center rounded-2xl text-slate-400 hover:text-slate-700"
-            >
-              <IconoCerrar className="h-5 w-5" />
-            </button>
+              <div
+                className="grid grid-cols-2 gap-1 rounded-[14px] bg-relleno p-1"
+                role="tablist"
+                aria-label="Inventarios"
+              >
+                {LISTA_INVENTARIOS.map((clave) => {
+                  const t = TEMAS[clave];
+                  const activo = inventario === clave;
+                  return (
+                    <button
+                      key={clave}
+                      type="button"
+                      role="tab"
+                      aria-selected={activo}
+                      onClick={() => cambiarInventario(clave)}
+                      className={`flex min-h-12 items-center justify-center gap-1.5 rounded-[11px] px-2 text-[12.5px] font-semibold transition ${
+                        activo
+                          ? 'bg-superficie text-texto shadow-sm'
+                          : 'text-texto-suave active:scale-[0.99]'
+                      }`}
+                    >
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${t.punto}`} />
+                      <span className="truncate">{t.nombre}</span>
+                      <span
+                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                          activo ? `${t.fondoSuave} ${t.texto}` : 'bg-superficie-3 text-texto-suave'
+                        }`}
+                      >
+                        {cantidades[clave]}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="relative">
+                <IconoBuscar className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-texto-tenue" />
+                <input
+                  type="search"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  placeholder="Buscar por nombre…"
+                  aria-label="Buscar producto por nombre"
+                  className="min-h-12 w-full rounded-[14px] bg-relleno py-3 pl-10 pr-12 text-[14px] text-texto outline-none ring-1 ring-transparent transition placeholder:text-texto-tenue focus:ring-2 focus:ring-acento/30 [&::-webkit-search-cancel-button]:hidden"
+                />
+                {busquedaLimpia && (
+                  <button
+                    type="button"
+                    onClick={() => setBusqueda('')}
+                    aria-label="Limpiar búsqueda"
+                    className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-superficie-3 text-texto-suave transition active:scale-95"
+                  >
+                    <IconoCerrar className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {error && (
+                <BannerError
+                  mensaje={error}
+                  onCerrar={() => setError('')}
+                  accion={
+                    <button
+                      type="button"
+                      onClick={() => cargar()}
+                      className="min-h-12 shrink-0 rounded-full bg-peligro/10 px-3 text-[11px] font-semibold text-peligro"
+                    >
+                      Reintentar
+                    </button>
+                  }
+                />
+              )}
+
+              {cargando ? (
+                <EsqueletoLista />
+              ) : filtrados.length > 0 ? (
+                <div className="grid items-start gap-3 lg:grid-cols-2">
+                  {filtrados.map((producto) => (
+                    <ProductoCard
+                      key={producto.id}
+                      producto={producto}
+                      expandido={expandidoId === producto.id}
+                      onToggle={() => alternarProducto(producto.id)}
+                      onAgregarCompra={(p) => setCompraForm({ producto: p, compra: null })}
+                      onEditarCompra={(compra) => setCompraForm({ producto, compra })}
+                      onEliminarCompra={(compra) => pedirEliminarCompra(producto, compra)}
+                      onEliminarProducto={pedirEliminarProducto}
+                    />
+                  ))}
+                </div>
+              ) : busquedaLimpia ? (
+                <ListaVacia
+                  icono={IconoBuscar}
+                  titulo={`Sin resultados para «${busquedaLimpia}»`}
+                  texto="Prueba con otro nombre o regístralo como producto nuevo."
+                  accion={
+                    <button
+                      type="button"
+                      onClick={() => setNuevoProducto({ nombreInicial: busquedaLimpia })}
+                      className={`min-h-12 rounded-[13px] px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98] ${tema.fondo}`}
+                    >
+                      Registrar «{busquedaLimpia}»
+                    </button>
+                  }
+                />
+              ) : (
+                <ListaVacia
+                  icono={IconoInventario}
+                  titulo={`Aún no hay productos en ${tema.nombre}`}
+                  texto="Registra tu primer producto con su compra para empezar a calcular costos y ganancias."
+                  accion={
+                    <button
+                      type="button"
+                      onClick={() => setNuevoProducto({})}
+                      className={`min-h-12 rounded-[13px] px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98] ${tema.fondo}`}
+                    >
+                      Registrar primer producto
+                    </button>
+                  }
+                />
+              )}
+            </div>
           )}
-        </div>
 
-        {error && (
-          <BannerError
-            mensaje={error}
-            onCerrar={() => setError('')}
-            accion={
-              <button
-                type="button"
-                onClick={() => cargar()}
-                className="min-h-12 shrink-0 rounded-lg border border-red-300 bg-white px-3 text-xs font-semibold text-red-700"
-              >
-                Reintentar
-              </button>
-            }
-          />
-        )}
+          {vista === 'resumen' && (
+            <Resumen
+              productos={productos}
+              cargando={cargando}
+              error={error}
+              onReintentar={() => cargar()}
+              onIrAInventario={irAInventario}
+              onVerProducto={verProducto}
+            />
+          )}
 
-        {cargando ? (
-          <EsqueletoLista />
-        ) : filtrados.length > 0 ? (
-          <div className="space-y-3">
-            {filtrados.map((producto) => (
-              <ProductoCard
-                key={producto.id}
-                producto={producto}
-                expandido={expandidoId === producto.id}
-                onToggle={() => alternarProducto(producto.id)}
-                onAgregarCompra={(p) => setCompraForm({ producto: p, compra: null })}
-                onEditarCompra={(compra) =>
-                  setCompraForm({ producto, compra })
-                }
-                onEliminarCompra={(compra) => pedirEliminarCompra(producto, compra)}
-                onEliminarProducto={pedirEliminarProducto}
-              />
-            ))}
-          </div>
-        ) : busquedaLimpia ? (
-          <ListaVacia
-            titulo={`Sin resultados para «${busquedaLimpia}»`}
-            texto="Prueba con otro nombre o regístralo como producto nuevo."
-            accion={
-              <button
-                type="button"
-                onClick={() => setNuevoProducto({ nombreInicial: busquedaLimpia })}
-                className={`min-h-12 rounded-xl px-4 text-sm font-semibold text-white shadow ${tema.fondo}`}
-              >
-                Registrar «{busquedaLimpia}»
-              </button>
-            }
-          />
-        ) : (
-          <ListaVacia
-            titulo={`Aún no hay productos en ${tema.nombre}`}
-            texto="Registra tu primer producto con su compra para empezar a calcular costos y ganancias."
-            accion={
-              <button
-                type="button"
-                onClick={() => setNuevoProducto({})}
-                className={`min-h-12 rounded-xl px-4 text-sm font-semibold text-white shadow ${tema.fondo}`}
-              >
-                Registrar primer producto
-              </button>
-            }
-          />
-        )}
+          {vista === 'cuenta' && (
+            <Cuenta
+              sesion={sesion}
+              onSalir={salir}
+              saliendo={saliendo}
+              modoTema={modoTema}
+              onCambiarTema={onCambiarTema}
+              puedeInstalar={puedeInstalar}
+              instalar={instalar}
+            />
+          )}
+        </main>
+      </div>
 
-        <p className="pt-2 text-center text-[11px] leading-relaxed text-slate-400">
-          Datos guardados en Supabase · Montos en soles (S/)
-        </p>
-      </main>
-
-      {expandidoId === null && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40">
-          <div className="mx-auto flex max-w-md justify-end px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      {vista === 'inventario' && expandidoId === null && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 lg:hidden">
+          <div className="mx-auto flex max-w-md justify-end px-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setNuevoProducto({})}
-              className={`pointer-events-auto flex h-14 items-center gap-2 rounded-full px-5 text-sm font-bold text-white shadow-xl active:scale-[0.98] ${tema.fondo}`}
+              className={`pointer-events-auto flex h-14 items-center gap-2 rounded-full px-5 text-[14px] font-semibold text-white shadow-[0_18px_35px_-12px_rgba(0,0,0,0.5)] transition active:scale-[0.96] ${tema.fondo}`}
             >
               <IconoMas className="h-5 w-5" />
               Nuevo
@@ -334,7 +369,7 @@ export default function InventarioApp({ sesion }) {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-24 left-1/2 z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2.5 text-center text-sm font-medium text-white shadow-lg"
+          className="animar-entrada fixed bottom-[calc(7.25rem+env(safe-area-inset-bottom))] left-1/2 z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full bg-texto px-4 py-2.5 text-center text-[12.5px] font-medium text-fondo shadow-lg lg:bottom-8"
         >
           {toast}
         </div>
