@@ -26,7 +26,8 @@ function Metrica({ etiqueta, valor, color = 'text-texto' }) {
   );
 }
 
-/** Resumen de rentabilidad en línea: métricas separadas por "|". */
+/** Resumen de rentabilidad: métricas apiladas (etiqueta arriba, monto abajo)
+ * separadas por líneas verticales "|". Sin cuadrados envolventes. */
 function ResumenRentabilidad({ compra }) {
   const costoPack = compra.costoUnidad * compra.unidades_por_pack;
   const ventaPack = compra.ventaPackDefinida
@@ -51,51 +52,48 @@ function ResumenRentabilidad({ compra }) {
         ? 'text-exito'
         : 'text-texto-suave';
 
+  function Columna({ etiqueta, valor, color = 'text-texto' }) {
+    return (
+      <div className="min-w-0">
+        <dt className="text-[10px] font-medium leading-tight text-texto-suave">
+          {etiqueta}
+        </dt>
+        <dd className={`tnum mt-0.5 text-[14px] font-semibold ${color}`}>
+          {valor}
+        </dd>
+      </div>
+    );
+  }
+
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[11px]">
-      <span className="flex items-center gap-1">
-        <span className="text-texto-suave">Costo/u</span>
-        <span className="ml-0.5 tnum font-semibold text-texto">
-          {formatoSoles(compra.costoUnidad)}
-        </span>
-      </span>
-      <span className="h-3 w-0.5 bg-separador" />
-      <span className="flex items-center gap-1">
-        <span className="text-texto-suave">Venta/u</span>
-        <span className="ml-0.5 tnum font-semibold ${
-          compra.ventaUnidadDefinida ? 'text-texto' : 'text-texto-tenue'
-        }">
-          {compra.ventaUnidadDefinida ? formatoSoles(compra.ventaUnidad) : '—'}
-        </span>
-      </span>
-      <span className="h-3 w-0.5 bg-separador" />
-      <span className="flex items-center gap-1">
-        <span className="text-texto-suave">Gan/u</span>
-        <span className={`ml-0.5 tnum font-semibold ${colorGananciaU}`}>
-          {formatoSolesOpcional(gananciaU)}
-        </span>
-      </span>
-      <span className="h-3 w-0.5 bg-separador" />
-      <span className="flex items-center gap-1">
-        <span className="text-texto-suave">Gan/pack</span>
-        <span className={`ml-0.5 tnum font-semibold ${colorGananciaP}`}>
-          {formatoSolesOpcional(gananciaP)}
-        </span>
-      </span>
-      <span className="h-3 w-0.5 bg-separador" />
-      <span className="flex items-center gap-1">
-        <span className="text-texto-suave">Venta/Pack</span>
-        <span className="ml-0.5 tnum font-semibold text-texto">
-          {formatoSolesOpcional(ventaPack)}
-        </span>
-      </span>
-      <span className="h-3 w-0.5 bg-separador" />
-      <span className="flex items-center gap-1">
-        <span className="text-texto-suave">Costo/Pack</span>
-        <span className="ml-0.5 tnum font-semibold text-texto">
-          {formatoSoles(costoPack)}
-        </span>
-      </span>
+    <div className="mt-4 flex items-end gap-x-3 border-l border-separador pl-3 text-[11px]">
+      <Columna etiqueta="Costo/u" valor={formatoSoles(compra.costoUnidad)} />
+      <span className="h-5 w-0.5 bg-separador mx-1" />
+      <Columna
+        etiqueta="Venta/u"
+        valor={
+          compra.ventaUnidadDefinida
+            ? formatoSoles(compra.ventaUnidad)
+            : '—'
+        }
+        color={compra.ventaUnidadDefinida ? 'text-texto' : 'text-texto-tenue'}
+      />
+      <span className="h-5 w-0.5 bg-separador mx-1" />
+      <Columna
+        etiqueta="Ganancia/u"
+        valor={formatoSolesOpcional(gananciaU)}
+        color={colorGananciaU}
+      />
+      <span className="h-5 w-0.5 bg-separador mx-1" />
+      <Columna
+        etiqueta="Ganancia/pack"
+        valor={formatoSolesOpcional(gananciaP)}
+        color={colorGananciaP}
+      />
+      <span className="h-5 w-0.5 bg-separador mx-1" />
+      <Columna etiqueta="Venta/Pack" valor={formatoSolesOpcional(ventaPack)} />
+      <span className="h-5 w-0.5 bg-separador mx-1" />
+      <Columna etiqueta="Costo/Pack" valor={formatoSoles(costoPack)} />
     </div>
   );
 }
