@@ -16,6 +16,7 @@ import { BannerError, EsqueletoLista, ListaVacia, Spinner } from './Estados.jsx'
 import FormularioCompra from './FormularioCompra.jsx';
 import FormularioEditarProducto from './FormularioEditarProducto.jsx';
 import FormularioProducto from './FormularioProducto.jsx';
+import VerProducto from './VerProducto.jsx';
 import {
   IconoBuscar,
   IconoCerrar,
@@ -69,6 +70,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
   const [nuevoProducto, setNuevoProducto] = useState(null);
   const [editandoProducto, setEditandoProducto] = useState(null);
   const [compraForm, setCompraForm] = useState(null);
+  const [viendoProducto, setViendoProducto] = useState(null);
   const [confirmacion, setConfirmacion] = useState(null);
   const [eliminando, setEliminando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState('');
@@ -290,6 +292,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
         onEliminarCompra={(compra) => pedirEliminarCompra(producto, compra)}
         onEditarProducto={setEditandoProducto}
         onEliminarProducto={pedirEliminarProducto}
+        onVerProducto={() => setViendoProducto(producto)}
       />
     );
   }
@@ -596,6 +599,21 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
           compra={compraForm.compra}
           onCerrar={() => setCompraForm(null)}
           onGuardado={alGuardar}
+        />
+      )}
+
+      {viendoProducto && (
+        <VerProducto
+          producto={viendoProducto}
+          onCerrar={() => setViendoProducto(null)}
+          onEditar={(p) => {
+            setViendoProducto(null);
+            setEditandoProducto(p);
+          }}
+          onAgregarCompra={(p) => {
+            setViendoProducto(null);
+            setCompraForm({ producto: p, compra: null });
+          }}
         />
       )}
 

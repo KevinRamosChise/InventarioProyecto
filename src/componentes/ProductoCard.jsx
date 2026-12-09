@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { analizarHistorial } from '../lib/calculos.js';
 import { formatoFecha, formatoSoles, formatoSolesOpcional } from '../lib/formato.js';
 import { TEMAS } from '../lib/temas.js';
@@ -10,7 +9,6 @@ import {
   IconoEliminar,
   IconoEtiqueta,
   IconoMas,
-  IconoOjo,
 } from './Iconos.jsx';
 
 function colorGanancia(valor) {
@@ -101,75 +99,6 @@ function HistorialItem({ compra, onEditar, onEliminar }) {
   );
 }
 
-function ResumenUltimaCompra({ compra }) {
-  const ventas = [];
-  if (compra.ventaUnidadDefinida) {
-    ventas.push(`venta ${formatoSoles(compra.ventaUnidad)} por unidad`);
-  }
-  if (compra.ventaPackDefinida) {
-    ventas.push(`${formatoSoles(compra.ventaPack)} el pack`);
-  }
-
-  const gananciaColor =
-    compra.gananciaUnidad !== null && compra.gananciaUnidad < 0
-      ? 'text-peligro'
-      : compra.gananciaUnidad !== null && compra.gananciaUnidad > 0
-        ? 'text-exito'
-        : 'text-texto-suave';
-
-  return (
-    <section className="rounded-[16px] bg-superficie-2 p-4 ring-1 ring-separador">
-      <p className="flex items-center gap-1.5 text-[11px] font-semibold text-texto-suave mb-3">
-        <span className="h-2 w-2 rounded-full bg-texto" />
-        Última compra · {formatoFecha(compra.fecha)}
-      </p>
-
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-3">
-        <div className="min-w-0">
-          <dt className="text-[10px] font-medium text-texto-suave">Costo / unidad</dt>
-          <dd className="tnum mt-1 text-[13px] font-semibold text-texto">
-            {formatoSoles(compra.costoUnidad)}
-          </dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-[10px] font-medium text-texto-suave">Venta / unidad</dt>
-          <dd className={`tnum mt-1 text-[13px] font-semibold ${
-            compra.ventaUnidadDefinida ? 'text-texto' : 'text-texto-tenue'
-          }`}>
-            {compra.ventaUnidadDefinida ? formatoSoles(compra.ventaUnidad) : '—'}
-          </dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-[10px] font-medium text-texto-suave">Venta / pack</dt>
-          <dd className={`tnum mt-1 text-[13px] font-semibold ${
-            compra.ventaPackDefinida ? 'text-texto' : 'text-texto-tenue'
-          }`}>
-            {compra.ventaPackDefinida ? formatoSoles(compra.ventaPack) : '—'}
-          </dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-[10px] font-medium text-texto-suave">Ganancia / unidad</dt>
-          <dd className={`tnum mt-1 text-[13px] font-semibold ${gananciaColor}`}>
-            {formatoSolesOpcional(compra.gananciaUnidad)}
-          </dd>
-        </div>
-      </dl>
-
-      <p className="mt-3 text-[11px] text-texto-tenue">
-        Pack de {compra.unidades_por_pack} unid. a {formatoSoles(compra.precio_pack)}
-        {ventas.length > 0 ? ` · ${ventas.join(' · ')}` : ''}
-      </p>
-
-      {(compra.gananciaUnidad !== null && compra.gananciaUnidad < 0) ||
-        (compra.gananciaPack !== null && compra.gananciaPack < 0) && (
-          <p className="mt-2.5 text-[11px] font-semibold text-peligro">
-            Estás vendiendo a pérdida.
-          </p>
-        )}
-    </section>
-  );
-}
-
 export default function ProductoCard({
   producto,
   expandido,
@@ -179,11 +108,11 @@ export default function ProductoCard({
   onEliminarCompra,
   onEditarProducto,
   onEliminarProducto,
+  onVerProducto,
 }) {
   const tema = TEMAS[producto.inventario] ?? TEMAS.abarrotes;
   const historial = analizarHistorial(producto.compras);
   const ultima = historial[0] ?? null;
-  const [verUltima, setVerUltima] = useState(false);
 
   return (
     <article
@@ -266,24 +195,21 @@ export default function ProductoCard({
               {ultima && (
                 <button
                   type="button"
-                  onClick={() => setVerUltima(!verUltima)}
+                  onClick={() => onVerProducto?.(producto)}
                   className="flex min-h-12 items-center gap-1.5 rounded-[12px] px-3 text-[12px] font-semibold text-texto bg-superficie-2 ring-1 ring-separador transition active:scale-[0.98]"
                 >
-                  <IconoOjo className={`h-4 w-4 ${verUltima ? 'text-peligro' : 'text-texto-suave'}`} />
-                  Ver última compra
+                  Ver producto
                 </button>
               )}
             </div>
           </div>
-
-          {verUltima && ultima && <ResumenUltimaCompra compra={ultima} />}
 
           {historial.length === 0 ? (
             <p className="rounded-[16px] bg-superficie p-4 text-center text-[13px] text-texto-suave ring-1 ring-separador">
               Este producto todavía no tiene compras.
             </p>
           ) : (
-            <ul className={`space-y-2.5 ${verUltima ? 'mt-4' : ''}`}>
+            <ul className="space-y-2.5">
               {historial.map((compra) => (
                 <HistorialItem
                   key={compra.id}
