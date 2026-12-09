@@ -11,6 +11,21 @@ function Metrica({ etiqueta, valor, color = 'text-texto' }) {
   );
 }
 
+/** Celda reutilizable del resumen de rentabilidad (etiqueta arriba, monto abajo). */
+function Celda({ etiqueta, valor, color = 'text-texto', colSpan }) {
+  return (
+    <div
+      className="min-w-0"
+      style={{ gridColumn: colSpan ? `span ${colSpan}` : 'span 1' }}
+    >
+      <dt className="text-[10px] font-medium leading-tight text-texto-suave">
+        {etiqueta}
+      </dt>
+      <dd className={`tnum mt-0.5 text-[14px] font-semibold ${color}`}>{valor}</dd>
+    </div>
+  );
+}
+
 export default function CalculoCompra({ unidadesPorPack, precioPack, ventaUnidad, ventaPack }) {
   const unidades = aNumero(unidadesPorPack);
   const precio = aNumero(precioPack);
@@ -62,14 +77,47 @@ export default function CalculoCompra({ unidadesPorPack, precioPack, ventaUnidad
     'sin-definir': 'bg-relleno text-texto-suave',
   };
 
+  const costoPack = cifras ? cifras.costoUnidad * unidades : null;
+  const ventaUnidadDefinida = cifras?.ventaUnidadDefinida ?? false;
+  const ventaPackDefinida = cifras?.ventaPackDefinida ?? false;
+  const ventaUnidadValor = ventaUnidadDefinida ? cifras.ventaUnidad : null;
+  const ventaPackValor = ventaPackDefinida ? cifras.ventaPack : null;
+
+  const gananciaU = cifras?.gananciaUnidad ?? null;
+
+  const gananciaPackUnidades =
+    ventaUnidadValor !== null
+      ? ventaUnidadValor * unidades - costoPack
+      : null;
+
+  const gananciaPackCompleta =
+    ventaPackValor !== null ? ventaPackValor - precio : null;
+
+  const colorGananciaU =
+    gananciaU !== null && gananciaU < 0
+      ? 'text-peligro'
+      : gananciaU !== null && gananciaU > 0
+        ? 'text-exito'
+        : 'text-texto-suave';
+  const colorGananciaPackUnidades =
+    gananciaPackUnidades !== null && gananciaPackUnidades < 0
+      ? 'text-peligro'
+      : gananciaPackUnidades !== null && gananciaPackUnidades > 0
+        ? 'text-exito'
+        : 'text-texto-suave';
+  const colorGananciaPackCompleta =
+    gananciaPackCompleta !== null && gananciaPackCompleta < 0
+      ? 'text-peligro'
+      : gananciaPackCompleta !== null && gananciaPackCompleta > 0
+        ? 'text-exito'
+        : 'text-texto-suave';
+
   return (
     <div className="rounded-[18px] bg-superficie-2 p-4">
       <div className="mb-3 flex items-center justify-between">
         <p className="text-[12px] font-semibold text-texto-suave">Resumen de rentabilidad</p>
         <span
-          className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-            estilosEstado[estado]
-          }`}
+          className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${estilosEstado[estado]}`}
         >
           {textoEstado}
         </span>
@@ -82,41 +130,34 @@ export default function CalculoCompra({ unidadesPorPack, precioPack, ventaUnidad
         </p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-3">
-            <Metrica etiqueta="Costo / unidad" valor={formatoSoles(cifras.costoUnidad)} />
-            <Metrica
-              etiqueta="Venta / unidad"
-              valor={formatoSolesOpcional(cifras.ventaUnidad)}
+          <div className="grid grid-cols-3 gap-x-2 gap-y-2 text-[11px]">
+            <Celda etiqueta="Costo/u" valor={formatoSoles(cifras.costoUnidad)} />
+            <Celda
+              etiqueta="Venta/u"
+              valor={ventaUnidadDefinida ? formatoSoles(ventaUnidadValor) : '—'}
+              color={ventaUnidadDefinida ? 'text-texto' : 'text-texto-tenue'}
             />
-            <Metrica etiqueta="Costo / pack" valor={formatoSoles(cifras.costoUnidad * unidades)} />
-            <Metrica
-              etiqueta="Venta / pack"
-              valor={formatoSolesOpcional(cifras.ventaPack)}
+            <Celda
+              etiqueta="Ganancia/u"
+              valor={formatoSolesOpcional(gananciaU)}
+              color={colorGananciaU}
             />
-          </dl>
-
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <Metrica
-              etiqueta="Ganancia / unidad"
-              valor={formatoSolesOpcional(cifras.gananciaUnidad)}
-              color={
-                cifras.gananciaUnidad !== null && cifras.gananciaUnidad < 0
-                  ? 'text-peligro'
-                  : cifras.gananciaUnidad !== null && cifras.gananciaUnidad > 0
-                    ? 'text-exito'
-                    : 'text-texto'
-              }
+            <Celda etiqueta="Costo/pack" valor={formatoSoles(costoPack)} />
+            <Celda
+              etiqueta="Venta/pack"
+              valor={formatoSolesOpcional(ventaPackValor)}
+              color={ventaPackDefinida ? 'text-texto' : 'text-texto-tenue'}
             />
-            <Metrica
-              etiqueta="Ganancia / pack"
-              valor={formatoSolesOpcional(cifras.gananciaPack)}
-              color={
-                cifras.gananciaPack !== null && cifras.gananciaPack < 0
-                  ? 'text-peligro'
-                  : cifras.gananciaPack !== null && cifras.gananciaPack > 0
-                    ? 'text-exito'
-                    : 'text-texto'
-              }
+            <Celda
+              etiqueta="Ganancia pack (unidades)"
+              valor={formatoSolesOpcional(gananciaPackUnidades)}
+              color={colorGananciaPackUnidades}
+            />
+            <Celda
+              etiqueta="Ganancia pack (venta completa)"
+              colSpan={3}
+              valor={formatoSolesOpcional(gananciaPackCompleta)}
+              color={colorGananciaPackCompleta}
             />
           </div>
 
