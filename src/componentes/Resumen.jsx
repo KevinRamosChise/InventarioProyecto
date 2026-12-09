@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { analizarHistorial } from '../lib/calculos.js';
 import { formatoFecha, formatoSoles, formatoSolesOpcional } from '../lib/formato.js';
-import { obtenerProductosProximosAVencer } from '../lib/datos.js';
 import { LISTA_INVENTARIOS, TEMAS } from '../lib/temas.js';
 import { BannerError, EsqueletoLista } from './Estados.jsx';
 import {
@@ -53,7 +52,22 @@ function useResumen(productos) {
       if (posterior) ultima = actual;
     }
 
-    const proximosAVencer = obtenerProductosProximosAVencer(productos, 10);
+    const proximosAVencer = productos
+      .map((producto) => {
+        const historial = analizarHistorial(producto.compras);
+        const actual = historial[0];
+        if (!actual || !actual.fecha_vencimiento) return null;
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+        const vencimiento = new Date(actual.fecha_vencimiento);
+        vencimiento.setHours(0, 0, 0, 0);
+        const diasRestantes = Math.ceil((vencimiento - hoy) / (1000 * 60 * 60 * 24));
+        return { producto, compra: actual, diasRestantes };
+      })
+      .filter(
+        (p) => p !== null && p.diasRestantes >= 0 && p.diasRestantes <= 10,
+      )
+      .sort((a, b) => a.diasRestantes - b.diasRestantes);
 
     return {
       total: productos.length,
@@ -377,7 +391,7 @@ export default function Resumen({
                 <h2 className="text-[13px] font-semibold">Próximos a vencer</h2>
               </div>
               <ul className="divide-y divide-separador">
-                {proximosAVencer.map((producto) => (
+                {proximosAVencer.map(({ producto, compra, diasRestantes }) => (
                   <li key={producto.id}>
                     <button
                       type="button"
@@ -389,8 +403,8 @@ export default function Resumen({
                           {producto.nombre}
                         </span>
                         <span className="block truncate text-[11px] text-texto-tenue">
-                          Vence en {producto.diasRestantes} día{producto.diasRestantes !== 1 ? 's' : ''}
-                          · {formatoFecha(producto.fecha_vencimiento)}
+                          Vence en {diasRestantes} día{diasRestantes !== 1 ? 's' : ''}
+                          · {formatoFecha(compra.fecha_vencimiento)}
                         </span>
                       </span>
                       <span className={`tnum text-[13px] font-semibold ${

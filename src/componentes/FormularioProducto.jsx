@@ -33,8 +33,8 @@ export default function FormularioProducto({
     precio_pack: '',
     venta_unidad: '',
     venta_pack: '',
+    fecha_vencimiento: '',
   });
-  const [fechaVencimiento, setFechaVencimiento] = useState('');
   const [errores, setErrores] = useState({});
   const [errorServidor, setErrorServidor] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -87,7 +87,7 @@ export default function FormularioProducto({
         inventario,
         nombre,
         detalle,
-        fechaVencimiento,
+        fechaVencimiento: valores.fecha_vencimiento || undefined,
         categoriaId: creandoCategoria ? null : categoriaId || null,
         categoriaNombre: creandoCategoria ? nuevaCategoria : null,
         compra: compraDesdeFormulario(valores),
@@ -190,31 +190,12 @@ export default function FormularioProducto({
           />
         </div>
 
-        <div className="border-t border-separador pt-5">
-          <h3 className="mb-3 text-[13px] font-semibold text-texto">Vencimiento (opcional)</h3>
-          <div className="relative">
-            <span className="pointer-events-none absolute left-3.5 top-1/2 mt-0.5 -translate-y-1/2 text-[13px] font-medium text-texto-tenue">
-              📅
-            </span>
-            <input
-              id="producto-fecha-vencimiento"
-              type="date"
-              value={fechaVencimiento}
-              onChange={(e) => setFechaVencimiento(e.target.value)}
-              placeholder="Fecha de vencimiento"
-              className="campo mt-1.5 pl-10"
-            />
-            <p className="mt-1 text-[11px] leading-relaxed text-texto-tenue">
-              Fecha límite de consumo o uso del producto. Opcional.
-            </p>
-          </div>
-          <CamposCompra
+        <CamposCompra
             valores={valores}
             onCambio={cambiarValor}
             errores={errores}
             idPrefijo="nuevo"
-          />
-        </div>
+        />
 
         {errorServidor && (
           <p role="alert" className="rounded-[14px] bg-peligro-suave p-3 text-[13px] text-peligro">

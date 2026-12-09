@@ -316,15 +316,15 @@ export default function ProductoCard({
                 {formatoFecha(ultima.fecha)} · pack {ultima.unidades_por_pack} ·{' '}
                 {formatoSoles(ultima.precio_pack)}
               </p>
-              {producto.fecha_vencimiento && (
+              {ultima.fecha_vencimiento && (
                 <>
                   <span className="h-3 w-0.5 bg-separador mx-1" />
                   <span className="flex items-center gap-1 text-[11px] text-texto-suave">
                     <span className="text-texto-suave">Vencimiento</span>
                     <span className="ml-0.5 font-semibold text-texto">
-                      {formatoFecha(producto.fecha_vencimiento)}
+                      {formatoFecha(ultima.fecha_vencimiento)}
                     </span>
-                    <AlertaVencimiento diasRestantes={diasHastaVencimiento(producto.fecha_vencimiento)} />
+                    <AlertaVencimiento diasRestantes={diasHastaVencimiento(ultima.fecha_vencimiento)} />
                   </span>
                 </>
               )}

@@ -42,6 +42,7 @@ function normalizarCompra(compra) {
     precio_pack: Number(compra.precio_pack),
     venta_unidad: numeroOpcional(compra.venta_unidad),
     venta_pack: numeroOpcional(compra.venta_pack),
+    fecha_vencimiento: compra.fecha_vencimiento ?? null,
   };
 }
 
@@ -112,7 +113,7 @@ export async function listarProductos() {
     supabase
       .from('productos')
       .select(
-        'id, inventario, nombre, detalle, fecha_vencimiento, categoria_id, creado_en, categorias ( id, nombre ), compras ( id, producto_id, fecha, unidades_por_pack, precio_pack, venta_unidad, venta_pack, creado_en )',
+        'id, inventario, nombre, detalle, categoria_id, creado_en, categorias ( id, nombre ), compras ( id, producto_id, fecha, unidades_por_pack, precio_pack, venta_unidad, venta_pack, fecha_vencimiento, creado_en )',
       )
       .order('nombre', { ascending: true }),
   );
@@ -153,7 +154,6 @@ export async function crearProductoConCompra({
         inventario,
         nombre: nombre.trim(),
         detalle: detalle?.trim() ? detalle.trim() : null,
-        fecha_vencimiento: fechaVencimiento || null,
         categoria_id: categoria,
       })
       .select('id')
@@ -167,6 +167,7 @@ export async function crearProductoConCompra({
     precio_pack: compra.precio_pack,
     venta_unidad: compra.venta_unidad,
     venta_pack: compra.venta_pack,
+    fecha_vencimiento: compra.fecha_vencimiento || null,
   });
 
   if (error) {
@@ -177,10 +178,10 @@ export async function crearProductoConCompra({
   return producto.id;
 }
 
-/** Actualiza nombre, detalle, fecha de vencimiento y categoría de un producto existente. */
+/** Actualiza nombre, detalle y categoría de un producto existente. */
 export async function actualizarProducto(
   productoId,
-  { inventario, nombre, detalle, fechaVencimiento, categoriaId, categoriaNombre },
+  { inventario, nombre, detalle, categoriaId, categoriaNombre },
 ) {
   const categoria = categoriaId
     ? categoriaId
@@ -194,7 +195,6 @@ export async function actualizarProducto(
       .update({
         nombre: nombre.trim(),
         detalle: detalle?.trim() ? detalle.trim() : null,
-        fecha_vencimiento: fechaVencimiento || null,
         categoria_id: categoria,
       })
       .eq('id', productoId),
@@ -210,6 +210,7 @@ export async function agregarCompra(productoId, compra) {
       precio_pack: compra.precio_pack,
       venta_unidad: compra.venta_unidad,
       venta_pack: compra.venta_pack,
+      fecha_vencimiento: compra.fecha_vencimiento || null,
     }),
   );
 }
@@ -224,6 +225,7 @@ export async function actualizarCompra(compraId, compra) {
         precio_pack: compra.precio_pack,
         venta_unidad: compra.venta_unidad,
         venta_pack: compra.venta_pack,
+        fecha_vencimiento: compra.fecha_vencimiento || null,
       })
       .eq('id', compraId),
   );

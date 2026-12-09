@@ -32,6 +32,20 @@ export default function CamposCompra({ valores, onCambio, errores = {}, idPrefij
         <MensajeError>{errores.fecha}</MensajeError>
       </div>
 
+      <div className="relative">
+        <label htmlFor={`${idPrefijo}-fecha_vencimiento`} className="etiqueta-campo">
+          Vencimiento <span className="font-normal text-texto-tenue">(opcional)</span>
+        </label>
+        <span className="pointer-events-none absolute left-3.5 top-1/2 mt-0.5 -translate-y-1/2 text-[13px] font-medium text-texto-tenue">
+          📅
+        </span>
+        <input
+          {...campo('fecha_vencimiento')}
+          type="date"
+          className="pl-10"
+        />
+      </div>
+
       <div className="grid grid-cols-2 gap-3">
         <div>
           <Etiqueta htmlFor={`${idPrefijo}-unidades_por_pack`}>Unidades por pack</Etiqueta>
