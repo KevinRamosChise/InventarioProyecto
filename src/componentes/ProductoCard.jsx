@@ -161,45 +161,74 @@ export default function ProductoCard({
 
         {ultima ? (
           <>
-            <dl className="mt-4 grid grid-cols-3 divide-x divide-separador">
-              <div className="pr-2">
-                <Metrica etiqueta="Costo/u" valor={formatoSoles(ultima.costoUnidad)} />
-              </div>
-              <div className="px-3">
-                <Metrica
-                  etiqueta="Ganancia/u"
-                  valor={formatoSolesOpcional(ultima.gananciaUnidad)}
-                  color={colorGanancia(ultima.gananciaUnidad)}
-                />
-              </div>
-              <div className="pl-3">
-                <Metrica
-                  etiqueta="Ganancia/pack"
-                  valor={formatoSolesOpcional(ultima.gananciaPack)}
-                  color={colorGanancia(ultima.gananciaPack)}
-                />
-              </div>
-            </dl>
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[11px] text-texto-tenue">
-                {formatoFecha(ultima.fecha)} · pack {ultima.unidades_por_pack} ·{' '}
-                {formatoSoles(ultima.precio_pack)}
-                {ultima.ventaPackDefinida
-                  ? ` · venta ${formatoSoles(ultima.ventaPack)} el pack`
-                  : ultima.ventaUnidadDefinida
-                    ? ` · venta ${formatoSoles(ultima.ventaUnidad)} /u`
-                    : ''}
+            <section className="mt-4 rounded-[16px] bg-superficie-2 p-3.5 ring-1 ring-separador">
+              <p className="flex items-center gap-1.5 mb-2.5 text-[11px] font-semibold text-texto-suave">
+                <span className="h-2.5 w-2.5 rounded-full bg-texto" />
+                Última compra
               </p>
-              <EtiquetaVariacion variacion={ultima.variacion} />
-            </div>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5">
+                <div className="min-w-0">
+                  <dt className="text-[10px] font-medium text-texto-suave">Costo / unidad</dt>
+                  <dd className="tnum mt-0.5 text-[13px] font-semibold text-texto">
+                    {formatoSoles(ultima.costoUnidad)}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-[10px] font-medium text-texto-suave">Venta / unidad</dt>
+                  <dd className={`tnum mt-0.5 text-[13px] font-semibold ${
+                    ultima.ventaUnidadDefinida ? 'text-texto' : 'text-texto-tenue'
+                  }`}>
+                    {ultima.ventaUnidadDefinida
+                      ? formatoSoles(ultima.ventaUnidad)
+                      : '—'}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-[10px] font-medium text-texto-suave">Venta / pack</dt>
+                  <dd className={`tnum mt-0.5 text-[13px] font-semibold ${
+                    ultima.ventaPackDefinida ? 'text-texto' : 'text-texto-tenue'
+                  }`}>
+                    {ultima.ventaPackDefinida ? formatoSoles(ultima.ventaPack) : '—'}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-[10px] font-medium text-texto-suave">Ganancia / unidad</dt>
+                  <dd className={`tnum mt-0.5 text-[13px] font-semibold ${
+                    colorGanancia(ultima.gananciaUnidad)
+                  }`}>
+                    {formatoSolesOpcional(ultima.gananciaUnidad)}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-[10px] font-medium text-texto-suave">Ganancia / pack</dt>
+                  <dd className={`tnum mt-0.5 text-[13px] font-semibold ${
+                    colorGanancia(ultima.gananciaPack)
+                  }`}>
+                    {formatoSolesOpcional(ultima.gananciaPack)}
+                  </dd>
+                </div>
+              </dl>
 
-            {((ultima.gananciaUnidad !== null && ultima.gananciaUnidad < 0) ||
-              (ultima.gananciaPack !== null && ultima.gananciaPack < 0)) && (
-              <p className="mt-2 text-[11px] font-semibold text-peligro">
-                Estás vendiendo a pérdida.
-              </p>
-            )}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] text-texto-tenue">
+                  {formatoFecha(ultima.fecha)} · pack {ultima.unidades_por_pack} ·{' '}
+                  {formatoSoles(ultima.precio_pack)}
+                  {ultima.ventaPackDefinida
+                    ? ` · venta ${formatoSoles(ultima.ventaPack)} el pack`
+                    : ultima.ventaUnidadDefinida
+                      ? ` · venta ${formatoSoles(ultima.ventaUnidad)} /u`
+                      : ''}
+                </p>
+                <EtiquetaVariacion variacion={ultima.variacion} />
+              </div>
+
+              {((ultima.gananciaUnidad !== null && ultima.gananciaUnidad < 0) ||
+                (ultima.gananciaPack !== null && ultima.gananciaPack < 0)) && (
+                <p className="mt-2 text-[11px] font-semibold text-peligro">
+                  Estás vendiendo a pérdida.
+                </p>
+              )}
+            </section>
           </>
         ) : (
           <p className="mt-4 rounded-[12px] bg-superficie-2 px-3 py-2.5 text-[12px] text-texto-suave">

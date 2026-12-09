@@ -11,19 +11,6 @@ function Metrica({ etiqueta, valor, color = 'text-texto' }) {
   );
 }
 
-function MetricaDestacada({ etiqueta, valor, color = 'text-texto' }) {
-  return (
-    <div
-      className={`min-w-0 rounded-[12px] bg-superficie p-2.5 ring-1 ring-separador ${
-        color === 'text-peligro' ? 'bg-peligro/5' : color === 'text-exito' ? 'bg-exito/5' : ''
-      }`}
-    >
-      <dt className="text-[10px] font-medium leading-tight text-texto-suave">{etiqueta}</dt>
-      <dd className={`tnum mt-1 text-[14px] font-semibold ${color}`}>{valor}</dd>
-    </div>
-  );
-}
-
 export default function CalculoCompra({ unidadesPorPack, precioPack, ventaUnidad, ventaPack }) {
   const unidades = aNumero(unidadesPorPack);
   const precio = aNumero(precioPack);
@@ -109,28 +96,34 @@ export default function CalculoCompra({ unidadesPorPack, precioPack, ventaUnidad
           </dl>
 
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <MetricaDestacada
-              etiqueta="Ganancia / unidad"
-              valor={formatoSolesOpcional(cifras.gananciaUnidad)}
-              color={
+            <div className="min-w-0">
+              <dt className="text-[10px] font-medium leading-tight text-texto-suave">
+                Ganancia / unidad
+              </dt>
+              <dd className={`tnum mt-1 text-[14px] font-semibold ${
                 cifras.gananciaUnidad !== null && cifras.gananciaUnidad < 0
                   ? 'text-peligro'
                   : cifras.gananciaUnidad !== null && cifras.gananciaUnidad > 0
                     ? 'text-exito'
                     : 'text-texto'
-              }
-            />
-            <MetricaDestacada
-              etiqueta="Ganancia / pack"
-              valor={formatoSolesOpcional(cifras.gananciaPack)}
-              color={
+              }`}>
+                {formatoSolesOpcional(cifras.gananciaUnidad)}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-[10px] font-medium leading-tight text-texto-suave">
+                Ganancia / pack
+              </dt>
+              <dd className={`tnum mt-1 text-[14px] font-semibold ${
                 cifras.gananciaPack !== null && cifras.gananciaPack < 0
                   ? 'text-peligro'
                   : cifras.gananciaPack !== null && cifras.gananciaPack > 0
                     ? 'text-exito'
                     : 'text-texto'
-              }
-            />
+              }`}>
+                {formatoSolesOpcional(cifras.gananciaPack)}
+              </dd>
+            </div>
           </div>
 
           {cifras.ventaUnidad !== null && !cifras.ventaUnidadDefinida && (
