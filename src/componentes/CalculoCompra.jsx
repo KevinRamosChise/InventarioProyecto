@@ -11,19 +11,6 @@ function Metrica({ etiqueta, valor, color = 'text-texto' }) {
   );
 }
 
-function MetricaDestacada({ etiqueta, valor, color = 'text-texto' }) {
-  return (
-    <div
-      className={`min-w-0 rounded-[12px] bg-superficie p-2.5 ring-1 ring-separador ${
-        color === 'text-peligro' ? 'bg-peligro/5' : color === 'text-exito' ? 'bg-exito/5' : ''
-      }`}
-    >
-      <dt className="text-[10px] font-medium leading-tight text-texto-suave">{etiqueta}</dt>
-      <dd className={`tnum mt-1 text-[14px] font-semibold ${color}`}>{valor}</dd>
-    </div>
-  );
-}
-
 export default function CalculoCompra({ unidadesPorPack, precioPack, ventaUnidad, ventaPack }) {
   const unidades = aNumero(unidadesPorPack);
   const precio = aNumero(precioPack);
@@ -109,7 +96,7 @@ export default function CalculoCompra({ unidadesPorPack, precioPack, ventaUnidad
           </dl>
 
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <MetricaDestacada
+            <Metrica
               etiqueta="Ganancia / unidad"
               valor={formatoSolesOpcional(cifras.gananciaUnidad)}
               color={
@@ -120,7 +107,7 @@ export default function CalculoCompra({ unidadesPorPack, precioPack, ventaUnidad
                     : 'text-texto'
               }
             />
-            <MetricaDestacada
+            <Metrica
               etiqueta="Ganancia / pack"
               valor={formatoSolesOpcional(cifras.gananciaPack)}
               color={
