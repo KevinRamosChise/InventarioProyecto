@@ -32,6 +32,7 @@ export default function FormularioProducto({
     unidades_por_pack: '',
     precio_pack: '',
     venta_unidad: '',
+    venta_pack: '',
   });
   const [errores, setErrores] = useState({});
   const [errorServidor, setErrorServidor] = useState('');

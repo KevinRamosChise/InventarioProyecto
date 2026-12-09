@@ -127,7 +127,9 @@ Las migraciones crean:
   sin distinguir mayúsculas. Permite agrupar productos como **Servilletas**, **Papeles**,
   **Arroz** o **Bolsas**.
 - `compras`: `id` uuid, `producto_id` con borrado en cascada, `fecha`,
-  `unidades_por_pack` (> 0), `precio_pack` (> 0), `venta_unidad` (> 0), `creado_en`.
+  `unidades_por_pack` (> 0), `precio_pack` (> 0), `venta_unidad` (opcional, > 0 si se define),
+  `venta_pack` (opcional, > 0 si se define), `creado_en`. Al menos uno de los dos precios de venta
+  debe ir definido.
 - RLS activado en las tres tablas, con acceso solo para el rol `authenticated`.
 - El rol `anon` queda sin permisos.
 
@@ -212,8 +214,17 @@ Para cada compra:
 
 ```text
 costo_unidad    = precio_pack / unidades_por_pack
+```
+
+El precio de venta puede definirse **por unidad**, **por pack** o **por ambos**. Cuando solo
+se define uno, el otro se deriva:
+
+- Si solo hay `venta_pack`: `venta_unidad = venta_pack / unidades_por_pack`
+- Si solo hay `venta_unidad`: `venta_pack = venta_unidad * unidades_por_pack`
+
+```text
 ganancia_unidad = venta_unidad - costo_unidad
-ganancia_pack   = (venta_unidad * unidades_por_pack) - precio_pack
+ganancia_pack   = venta_pack - precio_pack
 ```
 
 Variación contra la compra anterior **del mismo producto** (orden por `fecha` y, si coincide,

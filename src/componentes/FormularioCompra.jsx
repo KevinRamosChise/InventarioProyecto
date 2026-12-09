@@ -18,13 +18,15 @@ export default function FormularioCompra({ producto, compra, onCerrar, onGuardad
           fecha: compra.fecha,
           unidades_por_pack: String(compra.unidades_por_pack),
           precio_pack: String(compra.precio_pack),
-          venta_unidad: String(compra.venta_unidad),
+          venta_unidad: compra.venta_unidad === null ? '' : String(compra.venta_unidad),
+          venta_pack: compra.venta_pack === null ? '' : String(compra.venta_pack),
         }
       : {
           fecha: hoyISO(),
           unidades_por_pack: '',
           precio_pack: '',
-          venta_unidad: anterior ? String(anterior.venta_unidad) : '',
+          venta_unidad: anterior?.venta_unidad ? String(anterior.venta_unidad) : '',
+          venta_pack: anterior?.venta_pack ? String(anterior.venta_pack) : '',
         },
   );
   const [errores, setErrores] = useState({});
@@ -36,6 +38,7 @@ export default function FormularioCompra({ producto, compra, onCerrar, onGuardad
         precioPack: anterior.precio_pack,
         unidadesPorPack: anterior.unidades_por_pack,
         ventaUnidad: anterior.venta_unidad,
+        ventaPack: anterior.venta_pack,
       })
     : null;
 

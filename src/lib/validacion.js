@@ -31,12 +31,27 @@ export function validarCompra(valores) {
     errores.precio_pack = 'Ingresa un precio mayor que 0.';
   }
 
-  const venta = aNumero(valores.venta_unidad);
-  if (!(venta > 0)) {
-    errores.venta_unidad = 'Ingresa un precio mayor que 0.';
+  const ventaUnidad = aNumero(valores.venta_unidad);
+  const ventaPack = aNumero(valores.venta_pack);
+  const tieneUnidad = ventaUnidad > 0;
+  const tienePack = ventaPack > 0;
+
+  if (String(valores.venta_unidad ?? '').trim() !== '' && !tieneUnidad) {
+    errores.venta_unidad = 'Ingresa un precio mayor que 0 o déjalo vacío.';
+  }
+  if (String(valores.venta_pack ?? '').trim() !== '' && !tienePack) {
+    errores.venta_pack = 'Ingresa un precio mayor que 0 o déjalo vacío.';
+  }
+  if (!tieneUnidad && !tienePack) {
+    errores.venta = 'Ingresa al menos un precio de venta: por unidad o por pack.';
   }
 
   return errores;
+}
+
+function precioOpcional(valor) {
+  const numero = aNumero(valor);
+  return numero > 0 ? numero : null;
 }
 
 export function compraDesdeFormulario(valores) {
@@ -44,6 +59,7 @@ export function compraDesdeFormulario(valores) {
     fecha: valores.fecha,
     unidades_por_pack: Math.trunc(aNumero(valores.unidades_por_pack)),
     precio_pack: aNumero(valores.precio_pack),
-    venta_unidad: aNumero(valores.venta_unidad),
+    venta_unidad: precioOpcional(valores.venta_unidad),
+    venta_pack: precioOpcional(valores.venta_pack),
   };
 }

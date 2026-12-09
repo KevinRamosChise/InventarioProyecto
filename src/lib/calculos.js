@@ -9,18 +9,45 @@ export function redondear2(valor) {
 }
 
 /**
- * Calcula los importes de una compra sin redondear.
+ * Convierte un precio de venta opcional. Devuelve null si no está definido.
  */
-export function calcularCifras({ precioPack, unidadesPorPack, ventaUnidad }) {
+function ventaOpcional(valor) {
+  if (valor === null || valor === undefined || valor === '') return null;
+  const numero = Number(valor);
+  return Number.isFinite(numero) && numero > 0 ? numero : null;
+}
+
+/**
+ * Calcula los importes de una compra sin redondear.
+ *
+ * El precio de venta puede definirse por unidad, por pack o por ambos.
+ * Cuando solo hay uno, el otro se deriva para poder mostrar la ganancia
+ * equivalente en las dos vistas. `null` significa "todavía sin definir".
+ */
+export function calcularCifras({ precioPack, unidadesPorPack, ventaUnidad, ventaPack }) {
   const unidades = Number(unidadesPorPack);
   const precio = Number(precioPack);
-  const venta = Number(ventaUnidad);
+  const ventaU = ventaOpcional(ventaUnidad);
+  const ventaP = ventaOpcional(ventaPack);
 
   const costoUnidad = precio / unidades;
-  const gananciaUnidad = venta - costoUnidad;
-  const gananciaPack = venta * unidades - precio;
 
-  return { costoUnidad, gananciaUnidad, gananciaPack };
+  const ventaUnidadEfectiva = ventaU ?? (ventaP !== null ? ventaP / unidades : null);
+  const ventaPackEfectiva = ventaP ?? (ventaU !== null ? ventaU * unidades : null);
+
+  const gananciaUnidad =
+    ventaUnidadEfectiva !== null ? ventaUnidadEfectiva - costoUnidad : null;
+  const gananciaPack = ventaPackEfectiva !== null ? ventaPackEfectiva - precio : null;
+
+  return {
+    costoUnidad,
+    gananciaUnidad,
+    gananciaPack,
+    ventaUnidad: ventaUnidadEfectiva,
+    ventaPack: ventaPackEfectiva,
+    ventaUnidadDefinida: ventaU !== null,
+    ventaPackDefinida: ventaP !== null,
+  };
 }
 
 /**
@@ -74,6 +101,7 @@ export function analizarHistorial(compras = []) {
       precioPack: compra.precio_pack,
       unidadesPorPack: compra.unidades_por_pack,
       ventaUnidad: compra.venta_unidad,
+      ventaPack: compra.venta_pack,
     });
     const variacion = compararCostos(cifras.costoUnidad, costoAnterior);
     costoAnterior = cifras.costoUnidad;

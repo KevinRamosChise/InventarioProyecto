@@ -55,6 +55,65 @@ describe('calcularCifras', () => {
     expect(gananciaPack).toBeLessThan(0);
     expect(costoUnidad).toBeGreaterThan(1.5);
   });
+
+  it('solo precio de venta por pack: deriva el precio por unidad (Agua Cielo Alcalina)', () => {
+    const { costoUnidad, ventaUnidad, ventaPack, gananciaUnidad, gananciaPack } =
+      calcularCifras({
+        precioPack: 13,
+        unidadesPorPack: 12,
+        ventaUnidad: null,
+        ventaPack: 16.5,
+      });
+
+    expect(costoUnidad).toBeCloseTo(13 / 12, 6);
+    expect(ventaPack).toBe(16.5);
+    expect(ventaUnidad).toBeCloseTo(16.5 / 12, 6);
+    expect(gananciaPack).toBeCloseTo(16.5 - 13, 6);
+    expect(gananciaUnidad).toBeCloseTo(16.5 / 12 - 13 / 12, 6);
+  });
+
+  it('solo precio de venta por unidad: deriva el precio del pack', () => {
+    const { ventaUnidad, ventaPack, gananciaPack } = calcularCifras({
+      precioPack: 27.6,
+      unidadesPorPack: 12,
+      ventaUnidad: 3,
+      ventaPack: null,
+    });
+
+    expect(ventaUnidad).toBe(3);
+    expect(ventaPack).toBeCloseTo(3 * 12, 6);
+    expect(gananciaPack).toBeCloseTo(3 * 12 - 27.6, 6);
+  });
+
+  it('ambos precios de venta definidos: usa cada uno tal cual', () => {
+    const { ventaUnidad, ventaPack, gananciaUnidad, gananciaPack } = calcularCifras({
+      precioPack: 13,
+      unidadesPorPack: 12,
+      ventaUnidad: 2,
+      ventaPack: 16.5,
+    });
+
+    expect(ventaUnidad).toBe(2);
+    expect(ventaPack).toBe(16.5);
+    expect(gananciaUnidad).toBeCloseTo(2 - 13 / 12, 6);
+    expect(gananciaPack).toBeCloseTo(16.5 - 13, 6);
+  });
+
+  it('sin precio de venta: ganancias son null y no rompe', () => {
+    const { costoUnidad, ventaUnidad, ventaPack, gananciaUnidad, gananciaPack } =
+      calcularCifras({
+        precioPack: 13,
+        unidadesPorPack: 12,
+        ventaUnidad: null,
+        ventaPack: null,
+      });
+
+    expect(costoUnidad).toBeCloseTo(13 / 12, 6);
+    expect(ventaUnidad).toBeNull();
+    expect(ventaPack).toBeNull();
+    expect(gananciaUnidad).toBeNull();
+    expect(gananciaPack).toBeNull();
+  });
 });
 
 describe('compararCostos', () => {

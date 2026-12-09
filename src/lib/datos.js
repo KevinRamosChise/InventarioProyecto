@@ -31,12 +31,17 @@ async function ejecutar(consulta) {
   return data;
 }
 
+function numeroOpcional(valor) {
+  return valor === null || valor === undefined ? null : Number(valor);
+}
+
 function normalizarCompra(compra) {
   return {
     ...compra,
     unidades_por_pack: Number(compra.unidades_por_pack),
     precio_pack: Number(compra.precio_pack),
-    venta_unidad: Number(compra.venta_unidad),
+    venta_unidad: numeroOpcional(compra.venta_unidad),
+    venta_pack: numeroOpcional(compra.venta_pack),
   };
 }
 
@@ -107,7 +112,7 @@ export async function listarProductos() {
     supabase
       .from('productos')
       .select(
-        'id, inventario, nombre, detalle, categoria_id, creado_en, categorias ( id, nombre ), compras ( id, producto_id, fecha, unidades_por_pack, precio_pack, venta_unidad, creado_en )',
+        'id, inventario, nombre, detalle, categoria_id, creado_en, categorias ( id, nombre ), compras ( id, producto_id, fecha, unidades_por_pack, precio_pack, venta_unidad, venta_pack, creado_en )',
       )
       .order('nombre', { ascending: true }),
   );
@@ -159,6 +164,7 @@ export async function crearProductoConCompra({
     unidades_por_pack: compra.unidades_por_pack,
     precio_pack: compra.precio_pack,
     venta_unidad: compra.venta_unidad,
+    venta_pack: compra.venta_pack,
   });
 
   if (error) {
@@ -200,6 +206,7 @@ export async function agregarCompra(productoId, compra) {
       unidades_por_pack: compra.unidades_por_pack,
       precio_pack: compra.precio_pack,
       venta_unidad: compra.venta_unidad,
+      venta_pack: compra.venta_pack,
     }),
   );
 }
@@ -213,6 +220,7 @@ export async function actualizarCompra(compraId, compra) {
         unidades_por_pack: compra.unidades_por_pack,
         precio_pack: compra.precio_pack,
         venta_unidad: compra.venta_unidad,
+        venta_pack: compra.venta_pack,
       })
       .eq('id', compraId),
   );

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { analizarHistorial } from '../lib/calculos.js';
-import { formatoFecha, formatoSoles } from '../lib/formato.js';
+import { formatoFecha, formatoSoles, formatoSolesOpcional } from '../lib/formato.js';
 import { LISTA_INVENTARIOS, TEMAS } from '../lib/temas.js';
 import { BannerError, EsqueletoLista } from './Estados.jsx';
 import {
@@ -34,8 +34,13 @@ function useResumen(productos) {
         continue;
       }
 
-      if (actual.gananciaUnidad < 0) perdida.push({ producto, compra: actual });
-      if (actual.gananciaPack > 0) gananciaPack += actual.gananciaPack;
+      const enPerdida =
+        (actual.gananciaUnidad !== null && actual.gananciaUnidad < 0) ||
+        (actual.gananciaPack !== null && actual.gananciaPack < 0);
+      if (enPerdida) perdida.push({ producto, compra: actual });
+      if (actual.gananciaPack !== null && actual.gananciaPack > 0) {
+        gananciaPack += actual.gananciaPack;
+      }
       if (actual.variacion?.estado === 'subio') subieron.push({ producto, compra: actual });
       if (actual.variacion?.estado === 'bajo') bajaron.push({ producto, compra: actual });
 
@@ -342,12 +347,16 @@ export default function Resumen({
                           {producto.nombre}
                         </span>
                         <span className="block truncate text-[11px] text-texto-tenue">
-                          Costo {formatoSoles(compra.costoUnidad)} · venta{' '}
-                          {formatoSoles(compra.venta_unidad)}
+                          Costo {formatoSoles(compra.costoUnidad)} ·{' '}
+                          {compra.ventaPackDefinida
+                            ? `venta ${formatoSoles(compra.ventaPack)} el pack`
+                            : `venta ${formatoSoles(compra.ventaUnidad)} /u`}
                         </span>
                       </span>
                       <span className="tnum text-[13px] font-semibold text-peligro">
-                        {formatoSoles(compra.gananciaUnidad)}
+                        {formatoSolesOpcional(
+                          compra.gananciaPack !== null ? compra.gananciaPack : compra.gananciaUnidad,
+                        )}
                       </span>
                       <IconoChevron className="h-4 w-4 -rotate-90 text-texto-tenue" />
                     </button>

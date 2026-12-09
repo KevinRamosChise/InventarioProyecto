@@ -11,6 +11,12 @@ export function formatoSoles(valor) {
   return `S/ ${formatoNumero.format(redondear2(Number(valor)))}`;
 }
 
+/** Igual que formatoSoles, pero muestra "—" cuando el precio no está definido. */
+export function formatoSolesOpcional(valor) {
+  if (valor === null || valor === undefined) return '—';
+  return formatoSoles(valor);
+}
+
 /** Porcentaje con 2 decimales: "6.67%". */
 export function formatoPorcentaje(valor) {
   if (!Number.isFinite(Number(valor))) return '0.00%';

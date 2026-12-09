@@ -66,30 +66,61 @@ export default function CamposCompra({ valores, onCambio, errores = {}, idPrefij
       </div>
 
       <div>
-        <Etiqueta htmlFor={`${idPrefijo}-venta_unidad`}>Precio de venta por unidad</Etiqueta>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-3.5 top-1/2 mt-0.5 -translate-y-1/2 text-[13px] font-medium text-texto-tenue">
-            S/
-          </span>
-          <input
-            {...campo('venta_unidad', 'pl-10')}
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="0.00"
-            enterKeyHint="done"
-          />
-        </div>
-        <MensajeError>{errores.venta_unidad}</MensajeError>
-        <p className="mt-1.5 text-[11.5px] leading-relaxed text-texto-tenue">
-          La unidad es lo que vendes suelto: un paquete, una botella, etc.
+        <p className="etiqueta-campo">Precio de venta</p>
+        <p className="mt-1 text-[11.5px] leading-relaxed text-texto-tenue">
+          Completa el precio por unidad, el del pack completo, o ambos. Si aún no lo defines, déjalo
+          vacío.
         </p>
+
+        <div className="mt-2 grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor={`${idPrefijo}-venta_unidad`} className="etiqueta-campo">
+              Por unidad
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3.5 top-1/2 mt-0.5 -translate-y-1/2 text-[13px] font-medium text-texto-tenue">
+                S/
+              </span>
+              <input
+                {...campo('venta_unidad', 'pl-10')}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="Por discutirse"
+                enterKeyHint="next"
+              />
+            </div>
+            <MensajeError>{errores.venta_unidad}</MensajeError>
+          </div>
+
+          <div>
+            <label htmlFor={`${idPrefijo}-venta_pack`} className="etiqueta-campo">
+              Por pack
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3.5 top-1/2 mt-0.5 -translate-y-1/2 text-[13px] font-medium text-texto-tenue">
+                S/
+              </span>
+              <input
+                {...campo('venta_pack', 'pl-10')}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0.00"
+                enterKeyHint="done"
+              />
+            </div>
+            <MensajeError>{errores.venta_pack}</MensajeError>
+          </div>
+        </div>
+        <MensajeError>{errores.venta}</MensajeError>
       </div>
 
       <CalculoCompra
         unidadesPorPack={valores.unidades_por_pack}
         precioPack={valores.precio_pack}
         ventaUnidad={valores.venta_unidad}
+        ventaPack={valores.venta_pack}
       />
     </div>
   );

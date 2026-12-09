@@ -1,5 +1,5 @@
 import { analizarHistorial } from '../lib/calculos.js';
-import { formatoFecha, formatoSoles } from '../lib/formato.js';
+import { formatoFecha, formatoSoles, formatoSolesOpcional } from '../lib/formato.js';
 import { TEMAS } from '../lib/temas.js';
 import EtiquetaVariacion from './EtiquetaVariacion.jsx';
 import {
@@ -27,7 +27,17 @@ function Metrica({ etiqueta, valor, color = 'text-texto' }) {
 }
 
 function HistorialItem({ compra, onEditar, onEliminar }) {
-  const perdida = compra.gananciaUnidad < 0;
+  const perdida =
+    (compra.gananciaUnidad !== null && compra.gananciaUnidad < 0) ||
+    (compra.gananciaPack !== null && compra.gananciaPack < 0);
+
+  const ventas = [];
+  if (compra.ventaUnidadDefinida) {
+    ventas.push(`venta ${formatoSoles(compra.ventaUnidad)} por unidad`);
+  }
+  if (compra.ventaPackDefinida) {
+    ventas.push(`${formatoSoles(compra.ventaPack)} el pack`);
+  }
 
   return (
     <li className="rounded-[16px] bg-superficie p-3.5 ring-1 ring-separador">
@@ -37,8 +47,8 @@ function HistorialItem({ compra, onEditar, onEliminar }) {
       </div>
 
       <p className="mt-1 text-[11.5px] leading-relaxed text-texto-suave">
-        Pack de {compra.unidades_por_pack} unid. a {formatoSoles(compra.precio_pack)} · Venta{' '}
-        {formatoSoles(compra.venta_unidad)} por unidad
+        Pack de {compra.unidades_por_pack} unid. a {formatoSoles(compra.precio_pack)}
+        {ventas.length > 0 ? ` · ${ventas.join(' · ')}` : ''}
       </p>
 
       <dl className="mt-3 grid grid-cols-3 divide-x divide-separador rounded-[12px] bg-superficie-2 px-1 py-2.5">
@@ -48,14 +58,14 @@ function HistorialItem({ compra, onEditar, onEliminar }) {
         <div className="px-2">
           <Metrica
             etiqueta="Gan./u"
-            valor={formatoSoles(compra.gananciaUnidad)}
+            valor={formatoSolesOpcional(compra.gananciaUnidad)}
             color={colorGanancia(compra.gananciaUnidad)}
           />
         </div>
         <div className="px-2">
           <Metrica
             etiqueta="Gan./pack"
-            valor={formatoSoles(compra.gananciaPack)}
+            valor={formatoSolesOpcional(compra.gananciaPack)}
             color={colorGanancia(compra.gananciaPack)}
           />
         </div>
@@ -156,13 +166,17 @@ export default function ProductoCard({
                 <Metrica etiqueta="Costo/u" valor={formatoSoles(ultima.costoUnidad)} />
               </div>
               <div className="px-3">
-                <Metrica etiqueta="Venta/u" valor={formatoSoles(ultima.venta_unidad)} />
+                <Metrica
+                  etiqueta="Ganancia/u"
+                  valor={formatoSolesOpcional(ultima.gananciaUnidad)}
+                  color={colorGanancia(ultima.gananciaUnidad)}
+                />
               </div>
               <div className="pl-3">
                 <Metrica
-                  etiqueta="Ganancia/u"
-                  valor={formatoSoles(ultima.gananciaUnidad)}
-                  color={colorGanancia(ultima.gananciaUnidad)}
+                  etiqueta="Ganancia/pack"
+                  valor={formatoSolesOpcional(ultima.gananciaPack)}
+                  color={colorGanancia(ultima.gananciaPack)}
                 />
               </div>
             </dl>
@@ -171,11 +185,17 @@ export default function ProductoCard({
               <p className="text-[11px] text-texto-tenue">
                 {formatoFecha(ultima.fecha)} · pack {ultima.unidades_por_pack} ·{' '}
                 {formatoSoles(ultima.precio_pack)}
+                {ultima.ventaPackDefinida
+                  ? ` · venta ${formatoSoles(ultima.ventaPack)} el pack`
+                  : ultima.ventaUnidadDefinida
+                    ? ` · venta ${formatoSoles(ultima.ventaUnidad)} /u`
+                    : ''}
               </p>
               <EtiquetaVariacion variacion={ultima.variacion} />
             </div>
 
-            {ultima.gananciaUnidad < 0 && (
+            {((ultima.gananciaUnidad !== null && ultima.gananciaUnidad < 0) ||
+              (ultima.gananciaPack !== null && ultima.gananciaPack < 0)) && (
               <p className="mt-2 text-[11px] font-semibold text-peligro">
                 Estás vendiendo a pérdida.
               </p>
