@@ -15,6 +15,7 @@ export default function FormularioEditarProducto({
   const tema = TEMAS[producto.inventario] ?? TEMAS.abarrotes;
   const [nombre, setNombre] = useState(producto.nombre);
   const [detalle, setDetalle] = useState(producto.detalle ?? '');
+  const [fechaVencimiento, setFechaVencimiento] = useState(producto.fecha_vencimiento ?? '');
   const [categoriaId, setCategoriaId] = useState(producto.categoria?.id ?? '');
   const [creandoCategoria, setCreandoCategoria] = useState(false);
   const [nuevaCategoria, setNuevaCategoria] = useState('');
@@ -56,6 +57,7 @@ export default function FormularioEditarProducto({
         inventario: producto.inventario,
         nombre,
         detalle,
+        fechaVencimiento,
         categoriaId: creandoCategoria ? null : categoriaId || null,
         categoriaNombre: creandoCategoria ? nuevaCategoria : null,
       });
@@ -128,6 +130,23 @@ export default function FormularioEditarProducto({
             maxLength={300}
             placeholder="Marca, tamaño, presentación…"
             className="campo mt-1.5 resize-none"
+          />
+        </div>
+
+        <div className="relative">
+          <label htmlFor="editar-fecha-vencimiento" className="etiqueta-campo">
+            Vencimiento <span className="font-normal text-texto-tenue">(opcional)</span>
+          </label>
+          <span className="pointer-events-none absolute left-3.5 top-1/2 mt-0.5 -translate-y-1/2 text-[13px] font-medium text-texto-tenue">
+            📅
+          </span>
+          <input
+            id="editar-fecha-vencimiento"
+            type="date"
+            value={fechaVencimiento}
+            onChange={(e) => setFechaVencimiento(e.target.value)}
+            placeholder="Fecha de vencimiento"
+            className="campo mt-1.5 pl-10"
           />
         </div>
 

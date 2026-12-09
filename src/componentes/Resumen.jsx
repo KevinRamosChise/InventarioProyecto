@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { analizarHistorial } from '../lib/calculos.js';
 import { formatoFecha, formatoSoles, formatoSolesOpcional } from '../lib/formato.js';
+import { obtenerProductosProximosAVencer } from '../lib/datos.js';
 import { LISTA_INVENTARIOS, TEMAS } from '../lib/temas.js';
 import { BannerError, EsqueletoLista } from './Estados.jsx';
 import {
@@ -52,6 +53,8 @@ function useResumen(productos) {
       if (posterior) ultima = actual;
     }
 
+    const proximosAVencer = obtenerProductosProximosAVencer(productos, 10);
+
     return {
       total: productos.length,
       porInventario,
@@ -62,6 +65,7 @@ function useResumen(productos) {
       bajaron,
       gananciaPack,
       ultima,
+      proximosAVencer,
     };
   }, [productos]);
 }
@@ -357,6 +361,42 @@ export default function Resumen({
                         {formatoSolesOpcional(
                           compra.gananciaPack !== null ? compra.gananciaPack : compra.gananciaUnidad,
                         )}
+                      </span>
+                      <IconoChevron className="h-4 w-4 -rotate-90 text-texto-tenue" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {proximosAVencer.length > 0 && (
+            <section className="tarjeta overflow-hidden">
+              <div className="flex items-center gap-2 border-b border-separador px-4 py-3">
+                <IconoAlerta className="h-4 w-4 text-peligro" />
+                <h2 className="text-[13px] font-semibold">Próximos a vencer</h2>
+              </div>
+              <ul className="divide-y divide-separador">
+                {proximosAVencer.map((producto) => (
+                  <li key={producto.id}>
+                    <button
+                      type="button"
+                      onClick={() => onVerProducto(producto)}
+                      className="fila-ajuste"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13.5px] font-medium">
+                          {producto.nombre}
+                        </span>
+                        <span className="block truncate text-[11px] text-texto-tenue">
+                          Vence en {producto.diasRestantes} día{producto.diasRestantes !== 1 ? 's' : ''}
+                          · {formatoFecha(producto.fecha_vencimiento)}
+                        </span>
+                      </span>
+                      <span className={`tnum text-[13px] font-semibold ${
+                        producto.diasRestantes <= 3 ? 'text-peligro' : 'text-texto-suave'
+                      }`}>
+                        {producto.diasRestantes === 0 ? 'Hoy' : producto.diasRestantes + 'd'}
                       </span>
                       <IconoChevron className="h-4 w-4 -rotate-90 text-texto-tenue" />
                     </button>

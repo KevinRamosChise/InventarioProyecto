@@ -1,8 +1,10 @@
 import { analizarHistorial } from '../lib/calculos.js';
 import { formatoFecha, formatoSoles, formatoSolesOpcional } from '../lib/formato.js';
+import { obtenerProductosProximosAVencer } from '../lib/datos.js';
 import { TEMAS } from '../lib/temas.js';
 import EtiquetaVariacion from './EtiquetaVariacion.jsx';
 import {
+  IconoAlerta,
   IconoBolsa,
   IconoChevron,
   IconoEditar,
@@ -15,6 +17,29 @@ function colorGanancia(valor) {
   if (valor < 0) return 'text-peligro';
   if (valor > 0) return 'text-exito';
   return 'text-texto-suave';
+}
+
+/** Calcula los días restantes hasta la fecha de vencimiento. */
+function diasHastaVencimiento(fechaVencimiento) {
+  if (!fechaVencimiento) return null;
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const vencimiento = new Date(fechaVencimiento);
+  vencimiento.setHours(0, 0, 0, 0);
+  return Math.ceil((vencimiento - hoy) / (1000 * 60 * 60 * 24));
+}
+
+/** Badge de alerta cuando el producto está próximo a vencer. */
+function AlertaVencimiento({ diasRestantes }) {
+  const proximo = diasRestantes !== null && diasRestantes <= 10 && diasRestantes >= 0;
+  if (!proximo) return null;
+
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-peligro-suave px-2 py-0.5 text-[10px] font-semibold text-peligro">
+      <IconoAlerta className="h-3 w-3 shrink-0" />
+      {diasRestantes === 0 ? 'Vence hoy' : `Vence en ${diasRestantes} día${diasRestantes !== 1 ? 's' : ''}`}
+    </span>
+  );
 }
 
 function Metrica({ etiqueta, valor, color = 'text-texto' }) {
@@ -291,6 +316,18 @@ export default function ProductoCard({
                 {formatoFecha(ultima.fecha)} · pack {ultima.unidades_por_pack} ·{' '}
                 {formatoSoles(ultima.precio_pack)}
               </p>
+              {producto.fecha_vencimiento && (
+                <>
+                  <span className="h-3 w-0.5 bg-separador mx-1" />
+                  <span className="flex items-center gap-1 text-[11px] text-texto-suave">
+                    <span className="text-texto-suave">Vencimiento</span>
+                    <span className="ml-0.5 font-semibold text-texto">
+                      {formatoFecha(producto.fecha_vencimiento)}
+                    </span>
+                    <AlertaVencimiento diasRestantes={diasHastaVencimiento(producto.fecha_vencimiento)} />
+                  </span>
+                </>
+              )}
               <EtiquetaVariacion variacion={ultima.variacion} />
             </div>
 
