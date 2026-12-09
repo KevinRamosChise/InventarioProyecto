@@ -66,7 +66,7 @@ function ResumenRentabilidad({ compra }) {
   }
 
   return (
-    <div className="mt-4 grid grid-cols-3 divide-x divide-separador text-[11px]">
+    <div className="mt-4 grid grid-cols-3 text-[11px]">
       <Celda etiqueta="Costo/u" valor={formatoSoles(compra.costoUnidad)} />
       <Celda
         etiqueta="Venta/u"
