@@ -26,6 +26,18 @@ function Metrica({ etiqueta, valor, color = 'text-texto' }) {
   );
 }
 
+/** Celda reutilizable del resumen de rentabilidad (etiqueta arriba, monto abajo). */
+function Celda({ etiqueta, valor, color = 'text-texto' }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[10px] font-medium leading-tight text-texto-suave">
+        {etiqueta}
+      </dt>
+      <dd className={`tnum mt-0.5 text-[14px] font-semibold ${color}`}>{valor}</dd>
+    </div>
+  );
+}
+
 /** Resumen de rentabilidad: 3 métricas arriba, 3 abajo, sin cuadrados
  * envolventes. Letras de color en ganancias. */
 function ResumenRentabilidad({ compra }) {
@@ -51,19 +63,6 @@ function ResumenRentabilidad({ compra }) {
       : gananciaP !== null && gananciaP > 0
         ? 'text-exito'
         : 'text-texto-suave';
-
-  function Celda({ etiqueta, valor, color = 'text-texto' }) {
-    return (
-      <div className="min-w-0">
-        <dt className="text-[10px] font-medium leading-tight text-texto-suave">
-          {etiqueta}
-        </dt>
-        <dd className={`tnum mt-0.5 text-[14px] font-semibold ${color}`}>
-          {valor}
-        </dd>
-      </div>
-    );
-  }
 
   return (
     <div className="mt-4 grid grid-cols-3 text-[11px]">
@@ -118,25 +117,37 @@ function HistorialItem({ compra, onEditar, onEliminar }) {
         {ventas.length > 0 ? ` · ${ventas.join(' · ')}` : ''}
       </p>
 
-      <dl className="mt-3 grid grid-cols-3 divide-x divide-separador rounded-[12px] bg-superficie-2 px-1 py-2.5">
-        <div className="px-2">
-          <Metrica etiqueta="Costo/u" valor={formatoSoles(compra.costoUnidad)} />
-        </div>
-        <div className="px-2">
-          <Metrica
-            etiqueta="Gan./u"
-            valor={formatoSolesOpcional(compra.gananciaUnidad)}
-            color={colorGanancia(compra.gananciaUnidad)}
-          />
-        </div>
-        <div className="px-2">
-          <Metrica
-            etiqueta="Gan./pack"
-            valor={formatoSolesOpcional(compra.gananciaPack)}
-            color={colorGanancia(compra.gananciaPack)}
-          />
-        </div>
-      </dl>
+      <div className="mt-3 grid grid-cols-3 text-[11px]">
+        <Celda etiqueta="Costo/u" valor={formatoSoles(compra.costoUnidad)} />
+        <Celda
+          etiqueta="Venta/u"
+          valor={
+            compra.ventaUnidadDefinida
+              ? formatoSoles(compra.ventaUnidad)
+              : '—'
+          }
+          color={compra.ventaUnidadDefinida ? 'text-texto' : 'text-texto-tenue'}
+        />
+        <Celda
+          etiqueta="Ganancia/u"
+          valor={formatoSolesOpcional(compra.gananciaUnidad)}
+          color={colorGanancia(compra.gananciaUnidad)}
+        />
+        <Celda
+          etiqueta="Costo/Pack"
+          valor={formatoSoles(compra.costoUnidad * compra.unidades_por_pack)}
+        />
+        <Celda
+          etiqueta="Venta/Pack"
+          valor={formatoSolesOpcional(compra.ventaPack)}
+          color={compra.ventaPack !== null ? 'text-texto' : 'text-texto-tenue'}
+        />
+        <Celda
+          etiqueta="Ganancia/pack"
+          valor={formatoSolesOpcional(compra.gananciaPack)}
+          color={colorGanancia(compra.gananciaPack)}
+        />
+      </div>
 
       {perdida && (
         <p className="mt-2 text-[11px] font-semibold text-peligro">
