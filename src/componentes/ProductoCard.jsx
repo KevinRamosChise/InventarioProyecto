@@ -66,7 +66,7 @@ function ResumenRentabilidad({ compra }) {
   }
 
   return (
-    <div className="mt-4 grid grid-cols-3 gap-x-3 gap-y-2.5 text-[11px]">
+    <div className="mt-4 grid grid-cols-3 divide-x divide-separador text-[11px]">
       <Celda etiqueta="Costo/u" valor={formatoSoles(compra.costoUnidad)} />
       <Celda
         etiqueta="Venta/u"
@@ -82,13 +82,13 @@ function ResumenRentabilidad({ compra }) {
         valor={formatoSolesOpcional(gananciaU)}
         color={colorGananciaU}
       />
+      <Celda etiqueta="Costo/Pack" valor={formatoSoles(costoPack)} />
+      <Celda etiqueta="Venta/Pack" valor={formatoSolesOpcional(ventaPack)} />
       <Celda
         etiqueta="Ganancia/pack"
         valor={formatoSolesOpcional(gananciaP)}
         color={colorGananciaP}
       />
-      <Celda etiqueta="Venta/Pack" valor={formatoSolesOpcional(ventaPack)} />
-      <Celda etiqueta="Costo/Pack" valor={formatoSoles(costoPack)} />
     </div>
   );
 }

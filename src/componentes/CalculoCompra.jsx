@@ -82,55 +82,43 @@ export default function CalculoCompra({ unidadesPorPack, precioPack, ventaUnidad
         </p>
       ) : (
         <>
-          <dl className="mt-4 grid grid-cols-3 divide-x divide-separador rounded-[12px] bg-superficie-2 p-2.5 text-[11px]">
-            <div className="px-2">
-              <Metrica etiqueta="Costo/u" valor={formatoSoles(cifras.costoUnidad)} />
-            </div>
-            <div className="px-2">
-              <Metrica
-                etiqueta="Venta/u"
-                valor={formatoSolesOpcional(cifras.ventaUnidad)}
-              />
-            </div>
-            <div className="px-2">
-              <Metrica
-                etiqueta="Ganancia/u"
-                valor={formatoSolesOpcional(cifras.gananciaUnidad)}
-                color={
-                  cifras.gananciaUnidad !== null && cifras.gananciaUnidad < 0
-                    ? 'text-peligro'
-                    : cifras.gananciaUnidad !== null && cifras.gananciaUnidad > 0
-                      ? 'text-exito'
-                      : 'text-texto'
-                }
-              />
-            </div>
-            <div className="px-2">
-              <Metrica
-                etiqueta="Costo/Pack"
-                valor={formatoSoles(cifras.costoUnidad * unidades)}
-              />
-            </div>
-            <div className="px-2">
-              <Metrica
-                etiqueta="Venta/Pack"
-                valor={formatoSolesOpcional(cifras.ventaPack)}
-              />
-            </div>
-            <div className="px-2">
-              <Metrica
-                etiqueta="Ganancia/Pack"
-                valor={formatoSolesOpcional(cifras.gananciaPack)}
-                color={
-                  cifras.gananciaPack !== null && cifras.gananciaPack < 0
-                    ? 'text-peligro'
-                    : cifras.gananciaPack !== null && cifras.gananciaPack > 0
-                      ? 'text-exito'
-                      : 'text-texto'
-                }
-              />
-            </div>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-3">
+            <Metrica etiqueta="Costo / unidad" valor={formatoSoles(cifras.costoUnidad)} />
+            <Metrica
+              etiqueta="Venta / unidad"
+              valor={formatoSolesOpcional(cifras.ventaUnidad)}
+            />
+            <Metrica etiqueta="Costo / pack" valor={formatoSoles(cifras.costoUnidad * unidades)} />
+            <Metrica
+              etiqueta="Venta / pack"
+              valor={formatoSolesOpcional(cifras.ventaPack)}
+            />
           </dl>
+
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <Metrica
+              etiqueta="Ganancia / unidad"
+              valor={formatoSolesOpcional(cifras.gananciaUnidad)}
+              color={
+                cifras.gananciaUnidad !== null && cifras.gananciaUnidad < 0
+                  ? 'text-peligro'
+                  : cifras.gananciaUnidad !== null && cifras.gananciaUnidad > 0
+                    ? 'text-exito'
+                    : 'text-texto'
+              }
+            />
+            <Metrica
+              etiqueta="Ganancia / pack"
+              valor={formatoSolesOpcional(cifras.gananciaPack)}
+              color={
+                cifras.gananciaPack !== null && cifras.gananciaPack < 0
+                  ? 'text-peligro'
+                  : cifras.gananciaPack !== null && cifras.gananciaPack > 0
+                    ? 'text-exito'
+                    : 'text-texto'
+              }
+            />
+          </div>
 
           {cifras.ventaUnidad !== null && !cifras.ventaUnidadDefinida && (
             <p className="mt-3 text-[11px] leading-relaxed text-texto-tenue">
