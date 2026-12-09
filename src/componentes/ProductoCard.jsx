@@ -26,6 +26,72 @@ function Metrica({ etiqueta, valor, color = 'text-texto' }) {
   );
 }
 
+/** Celda reutilizable del resumen de rentabilidad (etiqueta arriba, monto abajo). */
+function Celda({ etiqueta, valor, color = 'text-texto' }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[10px] font-medium leading-tight text-texto-suave">
+        {etiqueta}
+      </dt>
+      <dd className={`tnum mt-0.5 text-[14px] font-semibold ${color}`}>{valor}</dd>
+    </div>
+  );
+}
+
+/** Resumen de rentabilidad: 3 métricas arriba, 3 abajo, sin cuadrados
+ * envolventes. Letras de color en ganancias. */
+function ResumenRentabilidad({ compra }) {
+  const costoPack = compra.costoUnidad * compra.unidades_por_pack;
+  const ventaPack = compra.ventaPackDefinida
+    ? compra.ventaPack
+    : compra.ventaUnidadDefinida
+      ? compra.ventaUnidad * compra.unidades_por_pack
+      : null;
+
+  const gananciaU = compra.gananciaUnidad;
+  const gananciaP = ventaPack !== null ? ventaPack - costoPack : null;
+
+  const colorGananciaU =
+    gananciaU !== null && gananciaU < 0
+      ? 'text-peligro'
+      : gananciaU !== null && gananciaU > 0
+        ? 'text-exito'
+        : 'text-texto-suave';
+  const colorGananciaP =
+    gananciaP !== null && gananciaP < 0
+      ? 'text-peligro'
+      : gananciaP !== null && gananciaP > 0
+        ? 'text-exito'
+        : 'text-texto-suave';
+
+  return (
+    <div className="mt-4 grid grid-cols-3 text-[11px]">
+      <Celda etiqueta="Costo/u" valor={formatoSoles(compra.costoUnidad)} />
+      <Celda
+        etiqueta="Venta/u"
+        valor={
+          compra.ventaUnidadDefinida
+            ? formatoSoles(compra.ventaUnidad)
+            : '—'
+        }
+        color={compra.ventaUnidadDefinida ? 'text-texto' : 'text-texto-tenue'}
+      />
+      <Celda
+        etiqueta="Ganancia/u"
+        valor={formatoSolesOpcional(gananciaU)}
+        color={colorGananciaU}
+      />
+      <Celda etiqueta="Costo/Pack" valor={formatoSoles(costoPack)} />
+      <Celda etiqueta="Venta/Pack" valor={formatoSolesOpcional(ventaPack)} />
+      <Celda
+        etiqueta="Ganancia/pack"
+        valor={formatoSolesOpcional(gananciaP)}
+        color={colorGananciaP}
+      />
+    </div>
+  );
+}
+
 function HistorialItem({ compra, onEditar, onEliminar }) {
   const perdida =
     (compra.gananciaUnidad !== null && compra.gananciaUnidad < 0) ||
@@ -51,25 +117,37 @@ function HistorialItem({ compra, onEditar, onEliminar }) {
         {ventas.length > 0 ? ` · ${ventas.join(' · ')}` : ''}
       </p>
 
-      <dl className="mt-3 grid grid-cols-3 divide-x divide-separador rounded-[12px] bg-superficie-2 px-1 py-2.5">
-        <div className="px-2">
-          <Metrica etiqueta="Costo/u" valor={formatoSoles(compra.costoUnidad)} />
-        </div>
-        <div className="px-2">
-          <Metrica
-            etiqueta="Gan./u"
-            valor={formatoSolesOpcional(compra.gananciaUnidad)}
-            color={colorGanancia(compra.gananciaUnidad)}
-          />
-        </div>
-        <div className="px-2">
-          <Metrica
-            etiqueta="Gan./pack"
-            valor={formatoSolesOpcional(compra.gananciaPack)}
-            color={colorGanancia(compra.gananciaPack)}
-          />
-        </div>
-      </dl>
+      <div className="mt-3 grid grid-cols-3 text-[11px]">
+        <Celda etiqueta="Costo/u" valor={formatoSoles(compra.costoUnidad)} />
+        <Celda
+          etiqueta="Venta/u"
+          valor={
+            compra.ventaUnidadDefinida
+              ? formatoSoles(compra.ventaUnidad)
+              : '—'
+          }
+          color={compra.ventaUnidadDefinida ? 'text-texto' : 'text-texto-tenue'}
+        />
+        <Celda
+          etiqueta="Ganancia/u"
+          valor={formatoSolesOpcional(compra.gananciaUnidad)}
+          color={colorGanancia(compra.gananciaUnidad)}
+        />
+        <Celda
+          etiqueta="Costo/Pack"
+          valor={formatoSoles(compra.costoUnidad * compra.unidades_por_pack)}
+        />
+        <Celda
+          etiqueta="Venta/Pack"
+          valor={formatoSolesOpcional(compra.ventaPack)}
+          color={compra.ventaPack !== null ? 'text-texto' : 'text-texto-tenue'}
+        />
+        <Celda
+          etiqueta="Ganancia/pack"
+          valor={formatoSolesOpcional(compra.gananciaPack)}
+          color={colorGanancia(compra.gananciaPack)}
+        />
+      </div>
 
       {perdida && (
         <p className="mt-2 text-[11px] font-semibold text-peligro">
@@ -161,35 +239,12 @@ export default function ProductoCard({
 
         {ultima ? (
           <>
-            <dl className="mt-4 grid grid-cols-3 divide-x divide-separador">
-              <div className="pr-2">
-                <Metrica etiqueta="Costo/u" valor={formatoSoles(ultima.costoUnidad)} />
-              </div>
-              <div className="px-3">
-                <Metrica
-                  etiqueta="Ganancia/u"
-                  valor={formatoSolesOpcional(ultima.gananciaUnidad)}
-                  color={colorGanancia(ultima.gananciaUnidad)}
-                />
-              </div>
-              <div className="pl-3">
-                <Metrica
-                  etiqueta="Ganancia/pack"
-                  valor={formatoSolesOpcional(ultima.gananciaPack)}
-                  color={colorGanancia(ultima.gananciaPack)}
-                />
-              </div>
-            </dl>
+            <ResumenRentabilidad compra={ultima} />
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] text-texto-tenue">
                 {formatoFecha(ultima.fecha)} · pack {ultima.unidades_por_pack} ·{' '}
                 {formatoSoles(ultima.precio_pack)}
-                {ultima.ventaPackDefinida
-                  ? ` · venta ${formatoSoles(ultima.ventaPack)} el pack`
-                  : ultima.ventaUnidadDefinida
-                    ? ` · venta ${formatoSoles(ultima.ventaUnidad)} /u`
-                    : ''}
               </p>
               <EtiquetaVariacion variacion={ultima.variacion} />
             </div>
