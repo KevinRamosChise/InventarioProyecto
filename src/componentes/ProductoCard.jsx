@@ -26,8 +26,8 @@ function Metrica({ etiqueta, valor, color = 'text-texto' }) {
   );
 }
 
-/** Resumen de rentabilidad: métricas apiladas (etiqueta arriba, monto abajo)
- * separadas por líneas verticales "|". Sin cuadrados envolventes. */
+/** Resumen de rentabilidad: 3 métricas arriba, 3 abajo, sin cuadrados
+ * envolventes. Letras de color en ganancias. */
 function ResumenRentabilidad({ compra }) {
   const costoPack = compra.costoUnidad * compra.unidades_por_pack;
   const ventaPack = compra.ventaPackDefinida
@@ -52,7 +52,7 @@ function ResumenRentabilidad({ compra }) {
         ? 'text-exito'
         : 'text-texto-suave';
 
-  function Columna({ etiqueta, valor, color = 'text-texto' }) {
+  function Celda({ etiqueta, valor, color = 'text-texto' }) {
     return (
       <div className="min-w-0">
         <dt className="text-[10px] font-medium leading-tight text-texto-suave">
@@ -66,10 +66,9 @@ function ResumenRentabilidad({ compra }) {
   }
 
   return (
-    <div className="mt-4 flex items-end gap-x-3 border-l border-separador pl-3 text-[11px]">
-      <Columna etiqueta="Costo/u" valor={formatoSoles(compra.costoUnidad)} />
-      <span className="h-5 w-0.5 bg-separador mx-1" />
-      <Columna
+    <div className="mt-4 grid grid-cols-3 gap-x-3 gap-y-2.5 text-[11px]">
+      <Celda etiqueta="Costo/u" valor={formatoSoles(compra.costoUnidad)} />
+      <Celda
         etiqueta="Venta/u"
         valor={
           compra.ventaUnidadDefinida
@@ -78,22 +77,18 @@ function ResumenRentabilidad({ compra }) {
         }
         color={compra.ventaUnidadDefinida ? 'text-texto' : 'text-texto-tenue'}
       />
-      <span className="h-5 w-0.5 bg-separador mx-1" />
-      <Columna
+      <Celda
         etiqueta="Ganancia/u"
         valor={formatoSolesOpcional(gananciaU)}
         color={colorGananciaU}
       />
-      <span className="h-5 w-0.5 bg-separador mx-1" />
-      <Columna
+      <Celda
         etiqueta="Ganancia/pack"
         valor={formatoSolesOpcional(gananciaP)}
         color={colorGananciaP}
       />
-      <span className="h-5 w-0.5 bg-separador mx-1" />
-      <Columna etiqueta="Venta/Pack" valor={formatoSolesOpcional(ventaPack)} />
-      <span className="h-5 w-0.5 bg-separador mx-1" />
-      <Columna etiqueta="Costo/Pack" valor={formatoSoles(costoPack)} />
+      <Celda etiqueta="Venta/Pack" valor={formatoSolesOpcional(ventaPack)} />
+      <Celda etiqueta="Costo/Pack" valor={formatoSoles(costoPack)} />
     </div>
   );
 }
