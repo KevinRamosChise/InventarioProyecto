@@ -40,28 +40,106 @@ function normalizarCompra(compra) {
   };
 }
 
-/** Productos con todas sus compras (sin ordenar; la app las analiza). */
+function normalizarCategoria(categoria) {
+  if (!categoria) return null;
+  return Array.isArray(categoria) ? (categoria[0] ?? null) : categoria;
+}
+
+function escaparLike(texto) {
+  return texto.replace(/[\\%_]/g, '\\$&');
+}
+
+/** Categorías de ambos inventarios, ordenadas alfabéticamente. */
+export async function listarCategorias() {
+  return await ejecutar(
+    supabase
+      .from('categorias')
+      .select('id, inventario, nombre, creado_en')
+      .order('nombre', { ascending: true }),
+  );
+}
+
+/** Busca (sin distinguir mayúsculas) o crea una categoría dentro de un inventario. */
+export async function obtenerOCrearCategoria(inventario, nombre) {
+  const limpio = String(nombre ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!limpio) return null;
+
+  const existente = await ejecutar(
+    supabase
+      .from('categorias')
+      .select('id')
+      .eq('inventario', inventario)
+      .ilike('nombre', escaparLike(limpio))
+      .limit(1)
+      .maybeSingle(),
+  );
+  if (existente?.id) return existente.id;
+
+  const { data, error } = await supabase
+    .from('categorias')
+    .insert({ inventario, nombre: limpio })
+    .select('id')
+    .single();
+
+  if (!error) return data.id;
+
+  if (error.code === '23505') {
+    const otra = await ejecutar(
+      supabase
+        .from('categorias')
+        .select('id')
+        .eq('inventario', inventario)
+        .ilike('nombre', escaparLike(limpio))
+        .limit(1)
+        .maybeSingle(),
+    );
+    if (otra?.id) return otra.id;
+  }
+
+  throw new Error(traducirError(error));
+}
+
+/** Productos con su categoría y todas sus compras (sin ordenar; la app las analiza). */
 export async function listarProductos() {
   const datos = await ejecutar(
     supabase
       .from('productos')
       .select(
-        'id, inventario, nombre, detalle, creado_en, compras ( id, producto_id, fecha, unidades_por_pack, precio_pack, venta_unidad, creado_en )',
+        'id, inventario, nombre, detalle, categoria_id, creado_en, categorias ( id, nombre ), compras ( id, producto_id, fecha, unidades_por_pack, precio_pack, venta_unidad, creado_en )',
       )
       .order('nombre', { ascending: true }),
   );
 
-  return (datos ?? []).map((producto) => ({
-    ...producto,
-    compras: (producto.compras ?? []).map(normalizarCompra),
-  }));
+  return (datos ?? []).map((producto) => {
+    const { categorias, ...resto } = producto;
+    return {
+      ...resto,
+      categoria: normalizarCategoria(categorias),
+      compras: (producto.compras ?? []).map(normalizarCompra),
+    };
+  });
 }
 
 /**
  * Crea el producto y su primera compra. Si la compra falla, elimina el
  * producto recién creado para no dejar registros huérfanos.
  */
-export async function crearProductoConCompra({ inventario, nombre, detalle, compra }) {
+export async function crearProductoConCompra({
+  inventario,
+  nombre,
+  detalle,
+  categoriaId,
+  categoriaNombre,
+  compra,
+}) {
+  const categoria = categoriaId
+    ? categoriaId
+    : categoriaNombre
+      ? await obtenerOCrearCategoria(inventario, categoriaNombre)
+      : null;
+
   const producto = await ejecutar(
     supabase
       .from('productos')
@@ -69,6 +147,7 @@ export async function crearProductoConCompra({ inventario, nombre, detalle, comp
         inventario,
         nombre: nombre.trim(),
         detalle: detalle?.trim() ? detalle.trim() : null,
+        categoria_id: categoria,
       })
       .select('id')
       .single(),
@@ -88,6 +167,29 @@ export async function crearProductoConCompra({ inventario, nombre, detalle, comp
   }
 
   return producto.id;
+}
+
+/** Actualiza nombre, detalle y categoría de un producto existente. */
+export async function actualizarProducto(
+  productoId,
+  { inventario, nombre, detalle, categoriaId, categoriaNombre },
+) {
+  const categoria = categoriaId
+    ? categoriaId
+    : categoriaNombre
+      ? await obtenerOCrearCategoria(inventario, categoriaNombre)
+      : null;
+
+  await ejecutar(
+    supabase
+      .from('productos')
+      .update({
+        nombre: nombre.trim(),
+        detalle: detalle?.trim() ? detalle.trim() : null,
+        categoria_id: categoria,
+      })
+      .eq('id', productoId),
+  );
 }
 
 export async function agregarCompra(productoId, compra) {

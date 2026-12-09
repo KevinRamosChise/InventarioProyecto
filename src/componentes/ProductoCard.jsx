@@ -7,6 +7,7 @@ import {
   IconoChevron,
   IconoEditar,
   IconoEliminar,
+  IconoEtiqueta,
   IconoMas,
 } from './Iconos.jsx';
 
@@ -95,6 +96,7 @@ export default function ProductoCard({
   onAgregarCompra,
   onEditarCompra,
   onEliminarCompra,
+  onEditarProducto,
   onEliminarProducto,
 }) {
   const tema = TEMAS[producto.inventario] ?? TEMAS.abarrotes;
@@ -124,14 +126,20 @@ export default function ProductoCard({
             <h2 className="truncate text-[15px] font-semibold tracking-tight text-texto">
               {producto.nombre}
             </h2>
-            {producto.detalle ? (
-              <p className="mt-0.5 line-clamp-1 text-[12px] text-texto-suave">{producto.detalle}</p>
-            ) : (
-              <p className="mt-0.5 text-[12px] text-texto-tenue">
-                {historial.length} compra{historial.length === 1 ? '' : 's'} registrada
-                {historial.length === 1 ? '' : 's'}
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+              {producto.categoria && (
+                <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-relleno px-2 py-0.5 text-[10.5px] font-medium text-texto-suave">
+                  <IconoEtiqueta className="h-3 w-3 shrink-0 opacity-80" />
+                  <span className="truncate">{producto.categoria.nombre}</span>
+                </span>
+              )}
+              <p className="min-w-0 flex-1 truncate text-[12px] text-texto-suave">
+                {producto.detalle ||
+                  `${historial.length} compra${historial.length === 1 ? '' : 's'} registrada${
+                    historial.length === 1 ? '' : 's'
+                  }`}
               </p>
-            )}
+            </div>
           </div>
 
           <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-relleno text-texto-tenue">
@@ -216,14 +224,24 @@ export default function ProductoCard({
             </ul>
           )}
 
-          <button
-            type="button"
-            onClick={() => onEliminarProducto(producto)}
-            className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-superficie text-[12px] font-semibold text-peligro ring-1 ring-separador transition active:scale-[0.99]"
-          >
-            <IconoEliminar className="h-4 w-4" />
-            Eliminar producto
-          </button>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => onEditarProducto(producto)}
+              className="flex min-h-12 items-center justify-center gap-2 rounded-[12px] bg-superficie text-[12px] font-semibold text-texto ring-1 ring-separador transition active:scale-[0.99]"
+            >
+              <IconoEditar className="h-4 w-4" />
+              Editar producto
+            </button>
+            <button
+              type="button"
+              onClick={() => onEliminarProducto(producto)}
+              className="flex min-h-12 items-center justify-center gap-2 rounded-[12px] bg-superficie text-[12px] font-semibold text-peligro ring-1 ring-separador transition active:scale-[0.99]"
+            >
+              <IconoEliminar className="h-4 w-4" />
+              Eliminar
+            </button>
+          </div>
         </div>
       )}
     </article>

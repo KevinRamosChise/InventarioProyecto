@@ -2,20 +2,31 @@ import { useState } from 'react';
 import { crearProductoConCompra } from '../lib/datos.js';
 import { hoyISO } from '../lib/formato.js';
 import { LISTA_INVENTARIOS, TEMAS } from '../lib/temas.js';
-import { compraDesdeFormulario, validarCompra, validarNombre } from '../lib/validacion.js';
+import {
+  compraDesdeFormulario,
+  validarCategoria,
+  validarCompra,
+  validarNombre,
+} from '../lib/validacion.js';
 import CamposCompra from './CamposCompra.jsx';
 import { Spinner } from './Estados.jsx';
 import Modal from './Modal.jsx';
+import SelectorCategoria from './SelectorCategoria.jsx';
 
 export default function FormularioProducto({
   inventarioInicial,
   nombreInicial = '',
+  categoriaInicialId = '',
+  categorias = [],
   onCerrar,
   onGuardado,
 }) {
   const [inventario, setInventario] = useState(inventarioInicial ?? 'abarrotes');
   const [nombre, setNombre] = useState(nombreInicial);
   const [detalle, setDetalle] = useState('');
+  const [categoriaId, setCategoriaId] = useState(categoriaInicialId);
+  const [creandoCategoria, setCreandoCategoria] = useState(false);
+  const [nuevaCategoria, setNuevaCategoria] = useState('');
   const [valores, setValores] = useState({
     fecha: hoyISO(),
     unidades_por_pack: '',
@@ -27,10 +38,26 @@ export default function FormularioProducto({
   const [guardando, setGuardando] = useState(false);
 
   const tema = TEMAS[inventario] ?? TEMAS.abarrotes;
+  const categoriasInventario = categorias.filter((c) => c.inventario === inventario);
 
   function cambiarValor(campo, valor) {
     setValores((previos) => ({ ...previos, [campo]: valor }));
     setErrores((previos) => ({ ...previos, [campo]: undefined }));
+  }
+
+  function cambiarInventario(clave) {
+    setInventario(clave);
+    setCategoriaId('');
+    setCreandoCategoria(false);
+    setNuevaCategoria('');
+    setErrores((previos) => ({ ...previos, categoria: undefined }));
+  }
+
+  function seleccionarCategoria(id) {
+    setCategoriaId(id);
+    setCreandoCategoria(false);
+    setNuevaCategoria('');
+    setErrores((previos) => ({ ...previos, categoria: undefined }));
   }
 
   async function enviar(e) {
@@ -39,9 +66,11 @@ export default function FormularioProducto({
 
     const erroresNombre = validarNombre(nombre);
     const erroresCompra = validarCompra(valores);
+    const errorCategoria = creandoCategoria ? validarCategoria(nuevaCategoria) : '';
     const nuevosErrores = {
       ...erroresCompra,
       ...(erroresNombre ? { nombre: erroresNombre } : {}),
+      ...(errorCategoria ? { categoria: errorCategoria } : {}),
     };
 
     if (Object.keys(nuevosErrores).length > 0) {
@@ -56,6 +85,8 @@ export default function FormularioProducto({
         inventario,
         nombre,
         detalle,
+        categoriaId: creandoCategoria ? null : categoriaId || null,
+        categoriaNombre: creandoCategoria ? nuevaCategoria : null,
         compra: compraDesdeFormulario(valores),
       });
       onGuardado('Producto registrado con su primera compra.');
@@ -85,7 +116,7 @@ export default function FormularioProducto({
                   key={clave}
                   type="button"
                   aria-pressed={activo}
-                  onClick={() => setInventario(clave)}
+                  onClick={() => cambiarInventario(clave)}
                   className={`flex min-h-12 items-center justify-center gap-2 rounded-[14px] px-2 text-[13px] font-semibold transition active:scale-[0.99] ${
                     activo
                       ? `${t.fondo} text-white shadow-sm`
@@ -120,6 +151,26 @@ export default function FormularioProducto({
             <p className="mt-1.5 text-[12px] font-medium text-peligro">{errores.nombre}</p>
           )}
         </div>
+
+        <SelectorCategoria
+          categorias={categoriasInventario}
+          tema={tema}
+          categoriaId={categoriaId}
+          onSeleccionar={seleccionarCategoria}
+          creando={creandoCategoria}
+          onCrear={() => {
+            setCreandoCategoria(true);
+            setCategoriaId('');
+            setErrores((previos) => ({ ...previos, categoria: undefined }));
+          }}
+          nuevaCategoria={nuevaCategoria}
+          onCambiarNueva={(valor) => {
+            setNuevaCategoria(valor);
+            setErrores((previos) => ({ ...previos, categoria: undefined }));
+          }}
+          error={errores.categoria}
+          idPrefijo="nuevo"
+        />
 
         <div>
           <label htmlFor="producto-detalle" className="etiqueta-campo">

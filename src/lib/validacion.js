@@ -7,6 +7,13 @@ export function validarNombre(nombre) {
   return '';
 }
 
+export function validarCategoria(nombre) {
+  const limpio = (nombre ?? '').trim();
+  if (!limpio) return 'Escribe el nombre de la categoría.';
+  if (limpio.length > 60) return 'La categoría no puede superar los 60 caracteres.';
+  return '';
+}
+
 export function validarCompra(valores) {
   const errores = {};
 

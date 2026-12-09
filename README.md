@@ -93,10 +93,11 @@ usa la URL “Network” que muestra Vite.
 
 ### 3.1 Aplicar la migración
 
-La migración está en:
+Las migraciones están en:
 
 ```
 supabase/migrations/20261208000000_inventario_inicial.sql
+supabase/migrations/20261209004802_categorias_productos.sql
 ```
 
 **Opción A — Supabase CLI (recomendada)**
@@ -114,16 +115,20 @@ npx supabase db push
 **Opción B — SQL Editor**
 
 1. Abre **SQL Editor → New query** en el dashboard.
-2. Copia y pega todo el contenido de la migración.
-3. Pulsa **Run**.
+2. Copia y pega todo el contenido de las migraciones **en orden** (primero
+   `inventario_inicial`, después `categorias_productos`).
+3. Pulsa **Run** en cada una.
 
-La migración crea:
+Las migraciones crean:
 
 - `productos`: `id` uuid, `inventario` (`abarrotes` | `descartables`), `nombre`, `detalle`,
-  creado_en; único por `(inventario, nombre)`.
+  `categoria_id` (opcional), `creado_en`; único por `(inventario, nombre)`.
+- `categorias`: `id` uuid, `inventario`, `nombre`, `creado_en`; único por inventario y nombre
+  sin distinguir mayúsculas. Permite agrupar productos como **Servilletas**, **Papeles**,
+  **Arroz** o **Bolsas**.
 - `compras`: `id` uuid, `producto_id` con borrado en cascada, `fecha`,
   `unidades_por_pack` (> 0), `precio_pack` (> 0), `venta_unidad` (> 0), `creado_en`.
-- RLS activado en ambas tablas, con acceso solo para el rol `authenticated`.
+- RLS activado en las tres tablas, con acceso solo para el rol `authenticated`.
 - El rol `anon` queda sin permisos.
 
 ### 3.2 Crear tu usuario (sin registro público)
@@ -158,13 +163,16 @@ Flujo recomendado:
 1. Inicia sesión.
 2. Usa la navegación inferior: **Inventario**, **Resumen** o **Cuenta**.
 3. En **Inventario**, elige la pestaña **Abarrotes/Varios** o **Descartables**.
-4. Con **Nuevo**, registra un producto y su primera compra.
-5. Toca un producto para ver su historial.
-6. Usa **Agregar compra**, **Editar** o **Eliminar** (siempre pide confirmación).
-7. Busca por nombre con el campo superior.
-8. En **Resumen** verás totales, distribución, ganancia estimada y alertas de precio.
-9. En **Cuenta** cambia entre tema del sistema, claro u oscuro e instala la PWA.
-10. Prueba la instalación desde Chrome en Android (menú → **Instalar aplicación**).
+4. Con **Nuevo**, registra un producto, su categoría (opcional) y su primera compra.
+   Puedes crear una categoría nueva desde el mismo formulario.
+5. Filtra con los chips de categoría (**Todas**, **Servilletas**, **Arroz**, etc.).
+6. Toca un producto para ver su historial; usa **Editar producto** para cambiar su categoría.
+7. Usa **Agregar compra**, **Editar** o **Eliminar** (siempre pide confirmación).
+8. Busca por nombre o categoría con el campo superior.
+9. En **Resumen** verás totales, distribución por inventario y categoría, ganancia estimada y
+   alertas de precio.
+10. En **Cuenta** cambia entre tema del sistema, claro u oscuro e instala la PWA.
+11. Prueba la instalación desde Chrome en Android (menú → **Instalar aplicación**).
 
 ### Scripts disponibles
 
@@ -342,12 +350,14 @@ Repite `vercel env add` para `preview` y `development` si quieres esos entornos.
 │  │  ├─ Estados.jsx              # Carga, vacío, error, configuración
 │  │  ├─ EtiquetaVariacion.jsx    # ▲ / ▼ / Sin cambio
 │  │  ├─ FormularioCompra.jsx
+│  │  ├─ FormularioEditarProducto.jsx
 │  │  ├─ FormularioProducto.jsx
-│  │  ├─ InventarioApp.jsx        # Vistas, búsqueda, CRUD, navegación
+│  │  ├─ InventarioApp.jsx        # Vistas, búsqueda, filtros, CRUD
 │  │  ├─ Login.jsx
 │  │  ├─ Modal.jsx
 │  │  ├─ ProductoCard.jsx
-│  │  ├─ Resumen.jsx              # Totales y alertas calculadas
+│  │  ├─ Resumen.jsx              # Totales, categorías y alertas
+│  │  ├─ SelectorCategoria.jsx    # Chips + creación de categoría
 │  │  └─ Iconos.jsx
 │  ├─ hooks/
 │  │  ├─ useInstalacionPWA.js
@@ -399,7 +409,7 @@ Repite `vercel env add` para `preview` y `development` si quieres esos entornos.
 - [ ] `npm test` pasa.
 - [ ] `npm run build` genera `dist/` sin errores.
 - [ ] Migración aplicada en Supabase.
-- [ ] RLS activo en `productos` y `compras`.
+- [ ] RLS activo en `productos`, `categorias` y `compras`.
 - [ ] Usuario creado y confirmado.
 - [ ] Registro público desactivado.
 - [ ] Variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en Vercel.

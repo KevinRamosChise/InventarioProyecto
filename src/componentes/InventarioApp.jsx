@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useInstalacionPWA } from '../hooks/useInstalacionPWA.js';
-import { eliminarCompra, eliminarProducto, listarProductos } from '../lib/datos.js';
+import {
+  eliminarCompra,
+  eliminarProducto,
+  listarCategorias,
+  listarProductos,
+} from '../lib/datos.js';
 import { formatoFecha, formatoSoles } from '../lib/formato.js';
 import { supabase } from '../lib/supabase.js';
 import { LISTA_INVENTARIOS, TEMAS } from '../lib/temas.js';
@@ -9,10 +14,12 @@ import Confirmar from './Confirmar.jsx';
 import Cuenta from './Cuenta.jsx';
 import { BannerError, EsqueletoLista, ListaVacia, Spinner } from './Estados.jsx';
 import FormularioCompra from './FormularioCompra.jsx';
+import FormularioEditarProducto from './FormularioEditarProducto.jsx';
 import FormularioProducto from './FormularioProducto.jsx';
 import {
   IconoBuscar,
   IconoCerrar,
+  IconoEtiqueta,
   IconoInventario,
   IconoMas,
 } from './Iconos.jsx';
@@ -27,15 +34,40 @@ function normalizar(texto) {
     .trim();
 }
 
+function ChipCategoria({ activo, tema, cantidad, onClick, children }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={activo}
+      onClick={onClick}
+      className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold transition active:scale-[0.98] ${
+        activo ? `${tema.fondo} text-white shadow-sm` : 'bg-relleno text-texto-suave'
+      }`}
+    >
+      <span className="max-w-[10rem] truncate">{children}</span>
+      <span
+        className={`tnum rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+          activo ? 'bg-white/20 text-white' : 'bg-superficie text-texto-suave'
+        }`}
+      >
+        {cantidad}
+      </span>
+    </button>
+  );
+}
+
 export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
   const [vista, setVista] = useState('inventario');
   const [inventario, setInventario] = useState('abarrotes');
   const [busqueda, setBusqueda] = useState('');
   const [productos, setProductos] = useState([]);
+  const [categorias, setCategorias] = useState([]);
+  const [categoriaFiltro, setCategoriaFiltro] = useState('todas');
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [expandidoId, setExpandidoId] = useState(null);
   const [nuevoProducto, setNuevoProducto] = useState(null);
+  const [editandoProducto, setEditandoProducto] = useState(null);
   const [compraForm, setCompraForm] = useState(null);
   const [confirmacion, setConfirmacion] = useState(null);
   const [eliminando, setEliminando] = useState(false);
@@ -50,8 +82,12 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
     if (!silencioso) setCargando(true);
     setError('');
     try {
-      const datos = await listarProductos();
+      const [datos, listaCategorias] = await Promise.all([
+        listarProductos(),
+        listarCategorias(),
+      ]);
       setProductos(datos);
+      setCategorias(listaCategorias ?? []);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -81,16 +117,75 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
     [productos],
   );
 
+  const categoriasInventario = useMemo(
+    () =>
+      categorias
+        .filter((categoria) => categoria.inventario === inventario)
+        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' })),
+    [categorias, inventario],
+  );
+
+  const conteoPorCategoria = useMemo(() => {
+    const conteo = new Map();
+    for (const producto of productos) {
+      if (producto.inventario !== inventario) continue;
+      const clave = producto.categoria?.id ?? 'sin';
+      conteo.set(clave, (conteo.get(clave) ?? 0) + 1);
+    }
+    return conteo;
+  }, [productos, inventario]);
+
   const filtrados = useMemo(() => {
     const texto = normalizar(busqueda);
     return productos
       .filter((p) => p.inventario === inventario)
-      .filter((p) => !texto || normalizar(p.nombre).includes(texto))
+      .filter((p) => {
+        if (categoriaFiltro === 'todas') return true;
+        if (categoriaFiltro === 'sin') return !p.categoria;
+        return p.categoria?.id === categoriaFiltro;
+      })
+      .filter((p) => {
+        if (!texto) return true;
+        const enNombre = normalizar(p.nombre).includes(texto);
+        const enCategoria = normalizar(p.categoria?.nombre).includes(texto);
+        return enNombre || enCategoria;
+      })
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
-  }, [productos, inventario, busqueda]);
+  }, [productos, inventario, busqueda, categoriaFiltro]);
+
+  const grupos = useMemo(() => {
+    if (categoriaFiltro !== 'todas') return null;
+
+    const mapa = new Map();
+    for (const producto of filtrados) {
+      const clave = producto.categoria?.id ?? 'sin';
+      if (!mapa.has(clave)) mapa.set(clave, []);
+      mapa.get(clave).push(producto);
+    }
+
+    const lista = [];
+    for (const categoria of categoriasInventario) {
+      if (!mapa.has(categoria.id)) continue;
+      lista.push({ id: categoria.id, nombre: categoria.nombre, productos: mapa.get(categoria.id) });
+      mapa.delete(categoria.id);
+    }
+    for (const [clave, productosGrupo] of mapa) {
+      if (clave === 'sin') continue;
+      lista.push({
+        id: clave,
+        nombre: productosGrupo[0]?.categoria?.nombre ?? 'Categoría',
+        productos: productosGrupo,
+      });
+    }
+    if (mapa.has('sin')) {
+      lista.push({ id: 'sin', nombre: 'Sin categoría', productos: mapa.get('sin') });
+    }
+    return lista;
+  }, [filtrados, categoriaFiltro, categoriasInventario]);
 
   function cambiarInventario(clave) {
     setInventario(clave);
+    setCategoriaFiltro('todas');
     setExpandidoId(null);
   }
 
@@ -103,22 +198,36 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
     setExpandidoId(null);
   }
 
-  function irAInventario(clave) {
+  function irAInventario(clave, categoriaId = 'todas') {
     setInventario(clave);
+    setCategoriaFiltro(categoriaId);
     setBusqueda('');
     setVista('inventario');
     setExpandidoId(null);
   }
 
+  function irACategoria(clave, categoriaId = 'todas') {
+    irAInventario(clave, categoriaId);
+  }
+
   function verProducto(producto) {
     setInventario(producto.inventario);
+    setCategoriaFiltro('todas');
     setBusqueda(producto.nombre);
     setVista('inventario');
     setExpandidoId(producto.id);
   }
 
+  function abrirNuevo(extra = {}) {
+    const categoriaId =
+      extra.categoriaId ??
+      (categoriaFiltro !== 'todas' && categoriaFiltro !== 'sin' ? categoriaFiltro : '');
+    setNuevoProducto({ ...extra, categoriaId });
+  }
+
   async function alGuardar(mensaje) {
     setNuevoProducto(null);
+    setEditandoProducto(null);
     setCompraForm(null);
     setToast(mensaje);
     await cargar(true);
@@ -169,6 +278,22 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
 
   const busquedaLimpia = busqueda.trim();
 
+  function tarjetaProducto(producto) {
+    return (
+      <ProductoCard
+        key={producto.id}
+        producto={producto}
+        expandido={expandidoId === producto.id}
+        onToggle={() => alternarProducto(producto.id)}
+        onAgregarCompra={(p) => setCompraForm({ producto: p, compra: null })}
+        onEditarCompra={(compra) => setCompraForm({ producto, compra })}
+        onEliminarCompra={(compra) => pedirEliminarCompra(producto, compra)}
+        onEditarProducto={setEditandoProducto}
+        onEliminarProducto={pedirEliminarProducto}
+      />
+    );
+  }
+
   return (
     <div className="min-h-dvh bg-fondo text-texto">
       <BarraNavegacion
@@ -194,7 +319,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setNuevoProducto({})}
+                  onClick={() => abrirNuevo()}
                   className={`mb-1 hidden min-h-12 items-center gap-1.5 rounded-[12px] px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98] lg:flex ${tema.fondo}`}
                 >
                   <IconoMas className="h-4 w-4" />
@@ -237,14 +362,52 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
                 })}
               </div>
 
+              {categoriasInventario.length > 0 && (
+                <div
+                  className="sin-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+                  role="group"
+                  aria-label="Filtrar por categoría"
+                >
+                  <ChipCategoria
+                    activo={categoriaFiltro === 'todas'}
+                    tema={tema}
+                    cantidad={cantidades[inventario]}
+                    onClick={() => setCategoriaFiltro('todas')}
+                  >
+                    Todas
+                  </ChipCategoria>
+                  {categoriasInventario.map((categoria) => (
+                    <ChipCategoria
+                      key={categoria.id}
+                      activo={categoriaFiltro === categoria.id}
+                      tema={tema}
+                      cantidad={conteoPorCategoria.get(categoria.id) ?? 0}
+                      onClick={() => setCategoriaFiltro(categoria.id)}
+                    >
+                      {categoria.nombre}
+                    </ChipCategoria>
+                  ))}
+                  {conteoPorCategoria.get('sin') > 0 && (
+                    <ChipCategoria
+                      activo={categoriaFiltro === 'sin'}
+                      tema={tema}
+                      cantidad={conteoPorCategoria.get('sin')}
+                      onClick={() => setCategoriaFiltro('sin')}
+                    >
+                      Sin categoría
+                    </ChipCategoria>
+                  )}
+                </div>
+              )}
+
               <div className="relative">
                 <IconoBuscar className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-texto-tenue" />
                 <input
                   type="search"
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
-                  placeholder="Buscar por nombre…"
-                  aria-label="Buscar producto por nombre"
+                  placeholder="Buscar producto o categoría…"
+                  aria-label="Buscar producto por nombre o categoría"
                   className="min-h-12 w-full rounded-[14px] bg-relleno py-3 pl-10 pr-12 text-[14px] text-texto outline-none ring-1 ring-transparent transition placeholder:text-texto-tenue focus:ring-2 focus:ring-acento/30 [&::-webkit-search-cancel-button]:hidden"
                 />
                 {busquedaLimpia && (
@@ -278,20 +441,30 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
               {cargando ? (
                 <EsqueletoLista />
               ) : filtrados.length > 0 ? (
-                <div className="grid items-start gap-3 lg:grid-cols-2">
-                  {filtrados.map((producto) => (
-                    <ProductoCard
-                      key={producto.id}
-                      producto={producto}
-                      expandido={expandidoId === producto.id}
-                      onToggle={() => alternarProducto(producto.id)}
-                      onAgregarCompra={(p) => setCompraForm({ producto: p, compra: null })}
-                      onEditarCompra={(compra) => setCompraForm({ producto, compra })}
-                      onEliminarCompra={(compra) => pedirEliminarCompra(producto, compra)}
-                      onEliminarProducto={pedirEliminarProducto}
-                    />
-                  ))}
-                </div>
+                grupos ? (
+                  <div className="space-y-5">
+                    {grupos.map((grupo) => (
+                      <section key={grupo.id} className="space-y-2.5">
+                        <div className="flex items-center gap-2 px-1">
+                          <IconoEtiqueta className="h-3.5 w-3.5 text-texto-tenue" />
+                          <h2 className="truncate text-[11.5px] font-semibold uppercase tracking-[0.05em] text-texto-suave">
+                            {grupo.nombre}
+                          </h2>
+                          <span className="rounded-full bg-relleno px-1.5 py-0.5 text-[10px] font-semibold text-texto-suave">
+                            {grupo.productos.length}
+                          </span>
+                        </div>
+                        <div className="grid items-start gap-3 lg:grid-cols-2">
+                          {grupo.productos.map(tarjetaProducto)}
+                        </div>
+                      </section>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid items-start gap-3 lg:grid-cols-2">
+                    {filtrados.map(tarjetaProducto)}
+                  </div>
+                )
               ) : busquedaLimpia ? (
                 <ListaVacia
                   icono={IconoBuscar}
@@ -300,10 +473,30 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
                   accion={
                     <button
                       type="button"
-                      onClick={() => setNuevoProducto({ nombreInicial: busquedaLimpia })}
+                      onClick={() =>
+                        abrirNuevo({
+                          nombreInicial: busquedaLimpia,
+                          categoriaId: categoriaFiltro === 'sin' ? '' : undefined,
+                        })
+                      }
                       className={`min-h-12 rounded-[13px] px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98] ${tema.fondo}`}
                     >
                       Registrar «{busquedaLimpia}»
+                    </button>
+                  }
+                />
+              ) : categoriaFiltro !== 'todas' ? (
+                <ListaVacia
+                  icono={IconoEtiqueta}
+                  titulo="Sin productos en esta categoría"
+                  texto="Registra un producto nuevo y asígnalo a esta categoría."
+                  accion={
+                    <button
+                      type="button"
+                      onClick={() => abrirNuevo()}
+                      className={`min-h-12 rounded-[13px] px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98] ${tema.fondo}`}
+                    >
+                      Registrar producto
                     </button>
                   }
                 />
@@ -315,7 +508,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
                   accion={
                     <button
                       type="button"
-                      onClick={() => setNuevoProducto({})}
+                      onClick={() => abrirNuevo()}
                       className={`min-h-12 rounded-[13px] px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98] ${tema.fondo}`}
                     >
                       Registrar primer producto
@@ -329,10 +522,12 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
           {vista === 'resumen' && (
             <Resumen
               productos={productos}
+              categorias={categorias}
               cargando={cargando}
               error={error}
               onReintentar={() => cargar()}
               onIrAInventario={irAInventario}
+              onVerCategoria={irACategoria}
               onVerProducto={verProducto}
             />
           )}
@@ -356,7 +551,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
           <div className="mx-auto flex max-w-md justify-end px-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))]">
             <button
               type="button"
-              onClick={() => setNuevoProducto({})}
+              onClick={() => abrirNuevo()}
               className={`pointer-events-auto flex h-14 items-center gap-2 rounded-full px-5 text-[14px] font-semibold text-white shadow-[0_18px_35px_-12px_rgba(0,0,0,0.5)] transition active:scale-[0.96] ${tema.fondo}`}
             >
               <IconoMas className="h-5 w-5" />
@@ -369,7 +564,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
       {toast && (
         <div
           role="status"
-          className="animar-entrada fixed bottom-[calc(7.25rem+env(safe-area-inset-bottom))] left-1/2 z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full bg-texto px-4 py-2.5 text-center text-[12.5px] font-medium text-fondo shadow-lg lg:bottom-8"
+          className="animar-entrada fixed bottom-[calc(9.75rem+env(safe-area-inset-bottom))] left-1/2 z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full bg-texto px-4 py-2.5 text-center text-[12.5px] font-medium text-fondo shadow-lg lg:bottom-8"
         >
           {toast}
         </div>
@@ -379,7 +574,18 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
         <FormularioProducto
           inventarioInicial={inventario}
           nombreInicial={nuevoProducto.nombreInicial ?? ''}
+          categoriaInicialId={nuevoProducto.categoriaId ?? ''}
+          categorias={categorias}
           onCerrar={() => setNuevoProducto(null)}
+          onGuardado={alGuardar}
+        />
+      )}
+
+      {editandoProducto && (
+        <FormularioEditarProducto
+          producto={editandoProducto}
+          categorias={categorias}
+          onCerrar={() => setEditandoProducto(null)}
           onGuardado={alGuardar}
         />
       )}
