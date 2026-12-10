@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useInstalacionPWA } from '../hooks/useInstalacionPWA.js';
 import {
+  crearCategoria,
+  eliminarCategoria,
   eliminarCompra,
   eliminarProducto,
   listarCategorias,
   listarProductos,
+  renombrarCategoria,
 } from '../lib/datos.js';
 import { formatoFecha, formatoSoles } from '../lib/formato.js';
 import { supabase } from '../lib/supabase.js';
@@ -108,6 +111,60 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
     const temporizador = setTimeout(() => setToast(''), 3200);
     return () => clearTimeout(temporizador);
   }, [toast]);
+
+  // Una entrada de historial por capa abierta (modal, pestaña o producto
+  // expandido) para que el botón atrás del celular regrese dentro de la app
+  // en vez de cerrar la página.
+  const capa = useMemo(() => {
+    if (confirmacion) return 'confirmacion';
+    if (compraForm) return 'compra';
+    if (editandoProducto) return 'editar-producto';
+    if (nuevoProducto) return 'nuevo-producto';
+    if (vista !== 'inventario') return `vista-${vista}`;
+    if (expandidoId !== null) return 'expandido';
+    return null;
+  }, [confirmacion, compraForm, editandoProducto, nuevoProducto, vista, expandidoId]);
+
+  const capaRef = useRef(false);
+
+  const cerrarCapa = useCallback(() => {
+    if (confirmacion) {
+      setConfirmacion(null);
+      setErrorEliminar('');
+    } else if (compraForm) {
+      setCompraForm(null);
+    } else if (editandoProducto) {
+      setEditandoProducto(null);
+    } else if (nuevoProducto) {
+      setNuevoProducto(null);
+    } else if (vista !== 'inventario') {
+      setVista('inventario');
+      setExpandidoId(null);
+    } else if (expandidoId !== null) {
+      setExpandidoId(null);
+    }
+  }, [confirmacion, compraForm, editandoProducto, nuevoProducto, vista, expandidoId]);
+
+  useEffect(() => {
+    if (capa && !capaRef.current) {
+      window.history.pushState({ appInventario: true }, '');
+      capaRef.current = true;
+    } else if (!capa && capaRef.current) {
+      capaRef.current = false;
+      window.history.back();
+    }
+  }, [capa]);
+
+  useEffect(() => {
+    function alVolver() {
+      if (!capaRef.current) return;
+      capaRef.current = false;
+      cerrarCapa();
+    }
+
+    window.addEventListener('popstate', alVolver);
+    return () => window.removeEventListener('popstate', alVolver);
+  }, [cerrarCapa]);
 
   const cantidades = useMemo(
     () => ({
@@ -243,6 +300,23 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
     setConfirmacion({ tipo: 'compra', producto, compra });
   }
 
+  function pedirEliminarCategoria(categoria, cantidad) {
+    setErrorEliminar('');
+    setConfirmacion({ tipo: 'categoria', categoria, cantidad });
+  }
+
+  async function crearCategoriaEn(inventario, nombre) {
+    await crearCategoria(inventario, nombre);
+    await cargar(true);
+    setToast('Categoría creada.');
+  }
+
+  async function renombrarCategoriaEn(categoriaId, nombre) {
+    await renombrarCategoria(categoriaId, nombre);
+    await cargar(true);
+    setToast('Categoría actualizada.');
+  }
+
   async function ejecutarEliminacion() {
     if (!confirmacion || eliminando) return;
     setEliminando(true);
@@ -251,11 +325,18 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
       if (confirmacion.tipo === 'producto') {
         await eliminarProducto(confirmacion.producto.id);
         if (expandidoId === confirmacion.producto.id) setExpandidoId(null);
+      } else if (confirmacion.tipo === 'categoria') {
+        await eliminarCategoria(confirmacion.categoria.id);
+        if (categoriaFiltro === confirmacion.categoria.id) setCategoriaFiltro('todas');
       } else {
         await eliminarCompra(confirmacion.compra.id);
       }
       const mensaje =
-        confirmacion.tipo === 'producto' ? 'Producto eliminado.' : 'Compra eliminada.';
+        confirmacion.tipo === 'producto'
+          ? 'Producto eliminado.'
+          : confirmacion.tipo === 'categoria'
+            ? 'Categoría eliminada.'
+            : 'Compra eliminada.';
       setConfirmacion(null);
       setToast(mensaje);
       await cargar(true);
@@ -529,6 +610,9 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
               onIrAInventario={irAInventario}
               onVerCategoria={irACategoria}
               onVerProducto={verProducto}
+              onCrearCategoria={crearCategoriaEn}
+              onRenombrarCategoria={renombrarCategoriaEn}
+              onEliminarCategoria={pedirEliminarCategoria}
             />
           )}
 
@@ -601,18 +685,34 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
 
       {confirmacion && (
         <Confirmar
-          titulo={confirmacion.tipo === 'producto' ? 'Eliminar producto' : 'Eliminar compra'}
+          titulo={
+            confirmacion.tipo === 'producto'
+              ? 'Eliminar producto'
+              : confirmacion.tipo === 'categoria'
+                ? 'Eliminar categoría'
+                : 'Eliminar compra'
+          }
           mensaje={
             confirmacion.tipo === 'producto'
               ? 'Se eliminará el producto y todo su historial de compras. Esta acción no se puede deshacer.'
-              : 'Se eliminará esta compra del historial. Esta acción no se puede deshacer.'
+              : confirmacion.tipo === 'categoria'
+                ? 'Se eliminará la categoría. Los productos asignados quedarán sin categoría.'
+                : 'Se eliminará esta compra del historial. Esta acción no se puede deshacer.'
           }
           detalle={
             confirmacion.tipo === 'producto'
               ? `${confirmacion.producto.nombre} · ${confirmacion.producto.compras.length} compra(s)`
-              : `${formatoFecha(confirmacion.compra.fecha)} · pack de ${
-                  confirmacion.compra.unidades_por_pack
-                } unid. a ${formatoSoles(confirmacion.compra.precio_pack)}`
+              : confirmacion.tipo === 'categoria'
+                ? `${confirmacion.categoria.nombre} · ${
+                    confirmacion.cantidad > 0
+                      ? `${confirmacion.cantidad} producto${
+                          confirmacion.cantidad === 1 ? '' : 's'
+                        } ${confirmacion.cantidad === 1 ? 'quedará' : 'quedarán'} sin categoría`
+                      : 'Sin productos asignados'
+                  }`
+                : `${formatoFecha(confirmacion.compra.fecha)} · pack de ${
+                    confirmacion.compra.unidades_por_pack
+                  } unid. a ${formatoSoles(confirmacion.compra.precio_pack)}`
           }
           onConfirmar={ejecutarEliminacion}
           onCerrar={() => {

@@ -55,6 +55,22 @@ function escaparLike(texto) {
   return texto.replace(/[\\%_]/g, '\\$&');
 }
 
+function limpiarNombreCategoria(nombre) {
+  return String(nombre ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function traducirErrorCategoria(error) {
+  if (error?.code === '23505') {
+    return 'Ya existe una categoría con ese nombre en este inventario.';
+  }
+  if (error?.code === '23514') {
+    return 'El nombre de la categoría debe tener entre 1 y 60 caracteres.';
+  }
+  return traducirError(error);
+}
+
 /** Categorías de ambos inventarios, ordenadas alfabéticamente. */
 export async function listarCategorias() {
   return await ejecutar(
@@ -107,6 +123,38 @@ export async function obtenerOCrearCategoria(inventario, nombre) {
   throw new Error(traducirError(error));
 }
 
+/** Crea una categoría nueva dentro de un inventario. */
+export async function crearCategoria(inventario, nombre) {
+  const limpio = limpiarNombreCategoria(nombre);
+  const { data, error } = await supabase
+    .from('categorias')
+    .insert({ inventario, nombre: limpio })
+    .select('id, inventario, nombre, creado_en')
+    .single();
+
+  if (error) throw new Error(traducirErrorCategoria(error));
+  return data;
+}
+
+/** Cambia el nombre de una categoría; los productos la conservan. */
+export async function renombrarCategoria(categoriaId, nombre) {
+  const limpio = limpiarNombreCategoria(nombre);
+  const { data, error } = await supabase
+    .from('categorias')
+    .update({ nombre: limpio })
+    .eq('id', categoriaId)
+    .select('id, inventario, nombre, creado_en')
+    .single();
+
+  if (error) throw new Error(traducirErrorCategoria(error));
+  return data;
+}
+
+/** Elimina una categoría; sus productos quedan sin categoría (FK on delete set null). */
+export async function eliminarCategoria(categoriaId) {
+  await ejecutar(supabase.from('categorias').delete().eq('id', categoriaId));
+}
+
 /** Productos con su categoría y todas sus compras (sin ordenar; la app las analiza). */
 export async function listarProductos() {
   const datos = await ejecutar(
@@ -136,7 +184,6 @@ export async function crearProductoConCompra({
   inventario,
   nombre,
   detalle,
-  fechaVencimiento,
   categoriaId,
   categoriaNombre,
   compra,
@@ -237,29 +284,6 @@ export async function eliminarCompra(compraId) {
 
 export async function eliminarProducto(productoId) {
   await ejecutar(supabase.from('productos').delete().eq('id', productoId));
-}
-
-/**
- * Devuelve los productos con fecha de vencimiento en umbralDias o menos,
- * ordenados por fecha de vencimiento más cercana primero.
- */
-export function obtenerProductosProximosAVencer(productos, umbralDias = 10) {
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
-
-  return productos
-    .map((producto) => {
-      if (!producto.fecha_vencimiento) return null;
-      const vencimiento = new Date(producto.fecha_vencimiento);
-      vencimiento.setHours(0, 0, 0, 0);
-      const diffMs = vencimiento - hoy;
-      const diasRestantes = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-      return { ...producto, diasRestantes };
-    })
-    .filter(
-      (p) => p !== null && p.diasRestantes >= 0 && p.diasRestantes <= umbralDias,
-    )
-    .sort((a, b) => a.diasRestantes - b.diasRestantes);
 }
 
 export { traducirError };

@@ -87,7 +87,6 @@ export default function FormularioProducto({
         inventario,
         nombre,
         detalle,
-        fechaVencimiento: valores.fecha_vencimiento || undefined,
         categoriaId: creandoCategoria ? null : categoriaId || null,
         categoriaNombre: creandoCategoria ? nuevaCategoria : null,
         compra: compraDesdeFormulario(valores),
