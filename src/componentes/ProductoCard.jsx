@@ -1,6 +1,5 @@
 import { analizarHistorial } from '../lib/calculos.js';
 import { formatoFecha, formatoSoles, formatoSolesOpcional } from '../lib/formato.js';
-import { obtenerProductosProximosAVencer } from '../lib/datos.js';
 import { TEMAS } from '../lib/temas.js';
 import EtiquetaVariacion from './EtiquetaVariacion.jsx';
 import {
@@ -316,20 +315,23 @@ export default function ProductoCard({
                 {formatoFecha(ultima.fecha)} · pack {ultima.unidades_por_pack} ·{' '}
                 {formatoSoles(ultima.precio_pack)}
               </p>
-              {ultima.fecha_vencimiento && (
-                <>
-                  <span className="h-3 w-0.5 bg-separador mx-1" />
-                  <span className="flex items-center gap-1 text-[11px] text-texto-suave">
-                    <span className="text-texto-suave">Vencimiento</span>
-                    <span className="ml-0.5 font-semibold text-texto">
-                      {formatoFecha(ultima.fecha_vencimiento)}
-                    </span>
-                    <AlertaVencimiento diasRestantes={diasHastaVencimiento(ultima.fecha_vencimiento)} />
-                  </span>
-                </>
-              )}
               <EtiquetaVariacion variacion={ultima.variacion} />
             </div>
+
+            {ultima.fecha_vencimiento && (
+              <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-texto-suave">
+                <IconoAlerta className="h-3.5 w-3.5 shrink-0 text-texto-tenue" />
+                <span>
+                  Vence el{' '}
+                  <span className="font-semibold text-texto">
+                    {formatoFecha(ultima.fecha_vencimiento)}
+                  </span>
+                </span>
+                <AlertaVencimiento
+                  diasRestantes={diasHastaVencimiento(ultima.fecha_vencimiento)}
+                />
+              </div>
+            )}
 
             {((ultima.gananciaUnidad !== null && ultima.gananciaUnidad < 0) ||
               (ultima.gananciaPack !== null && ultima.gananciaPack < 0)) && (

@@ -3,11 +3,11 @@ import { analizarHistorial } from '../lib/calculos.js';
 import { formatoFecha, formatoSoles, formatoSolesOpcional } from '../lib/formato.js';
 import { LISTA_INVENTARIOS, TEMAS } from '../lib/temas.js';
 import { BannerError, EsqueletoLista } from './Estados.jsx';
+import CategoriasResumen from './CategoriasResumen.jsx';
 import {
   IconoAlerta,
   IconoBolsa,
   IconoChevron,
-  IconoEtiqueta,
   IconoResumen,
   IconoTendencia,
 } from './Iconos.jsx';
@@ -110,39 +110,21 @@ export default function Resumen({
   onIrAInventario,
   onVerCategoria,
   onVerProducto,
+  onCrearCategoria,
+  onRenombrarCategoria,
+  onEliminarCategoria,
 }) {
   const datos = useResumen(productos);
-  const { total, porInventario, compras, sinCompras, perdida, subieron, bajaron } = datos;
-
-  const filasCategoria = useMemo(() => {
-    const conteo = new Map();
-    for (const producto of productos) {
-      const clave = producto.categoria?.id ?? `sin-${producto.inventario}`;
-      conteo.set(clave, (conteo.get(clave) ?? 0) + 1);
-    }
-
-    const filas = [];
-    for (const clave of LISTA_INVENTARIOS) {
-      const categoriasInventario = categorias
-        .filter((categoria) => categoria.inventario === clave)
-        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
-
-      for (const categoria of categoriasInventario) {
-        filas.push({
-          id: categoria.id,
-          inventario: clave,
-          nombre: categoria.nombre,
-          cantidad: conteo.get(categoria.id) ?? 0,
-        });
-      }
-
-      const sinCategoria = conteo.get(`sin-${clave}`) ?? 0;
-      if (sinCategoria > 0) {
-        filas.push({ id: 'sin', inventario: clave, nombre: 'Sin categoría', cantidad: sinCategoria });
-      }
-    }
-    return filas;
-  }, [productos, categorias]);
+  const {
+    total,
+    porInventario,
+    compras,
+    sinCompras,
+    perdida,
+    subieron,
+    bajaron,
+    proximosAVencer,
+  } = datos;
 
   return (
     <div className="animar-vista space-y-5">
@@ -168,8 +150,10 @@ export default function Resumen({
 
       {cargando ? (
         <EsqueletoLista />
-      ) : total === 0 ? (
-        <div className="rounded-[22px] bg-superficie px-6 py-12 text-center ring-1 ring-separador">
+      ) : (
+        <>
+          {total === 0 ? (
+            <div className="rounded-[22px] bg-superficie px-6 py-12 text-center ring-1 ring-separador">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-relleno text-texto-tenue">
             <IconoResumen className="h-7 w-7" />
           </div>
@@ -278,49 +262,6 @@ export default function Resumen({
             </div>
           </section>
 
-          {filasCategoria.length > 0 && (
-            <section className="tarjeta overflow-hidden">
-              <div className="flex items-center justify-between gap-2 border-b border-separador px-4 py-3">
-                <h2 className="text-[13px] font-semibold">Por categoría</h2>
-                <span className="text-[11px] text-texto-tenue">
-                  {filasCategoria.length} categoría{filasCategoria.length === 1 ? '' : 's'}
-                </span>
-              </div>
-              <ul className="divide-y divide-separador">
-                {filasCategoria.map((fila) => {
-                  const t = TEMAS[fila.inventario];
-                  return (
-                    <li key={`${fila.inventario}-${fila.id}`}>
-                      <button
-                        type="button"
-                        onClick={() => onVerCategoria?.(fila.inventario, fila.id)}
-                        className="fila-ajuste"
-                      >
-                        <span
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] ${t.fondoSuave} ${t.texto}`}
-                        >
-                          <IconoEtiqueta className="h-4 w-4" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13.5px] font-medium">
-                            {fila.nombre}
-                          </span>
-                          <span className="block truncate text-[11px] text-texto-tenue">
-                            {t.etiquetaCorta}
-                          </span>
-                        </span>
-                        <span className="tnum text-[13px] font-semibold text-texto-suave">
-                          {fila.cantidad}
-                        </span>
-                        <IconoChevron className="h-4 w-4 -rotate-90 text-texto-tenue" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-
           <section className="tarjeta overflow-hidden">
             <div className="border-b border-separador px-4 py-3">
               <h2 className="text-[13px] font-semibold">Salud de precios</h2>
@@ -408,9 +349,9 @@ export default function Resumen({
                         </span>
                       </span>
                       <span className={`tnum text-[13px] font-semibold ${
-                        producto.diasRestantes <= 3 ? 'text-peligro' : 'text-texto-suave'
+                        diasRestantes <= 3 ? 'text-peligro' : 'text-texto-suave'
                       }`}>
-                        {producto.diasRestantes === 0 ? 'Hoy' : producto.diasRestantes + 'd'}
+                        {diasRestantes === 0 ? 'Hoy' : diasRestantes + 'd'}
                       </span>
                       <IconoChevron className="h-4 w-4 -rotate-90 text-texto-tenue" />
                     </button>
@@ -443,6 +384,17 @@ export default function Resumen({
               </ul>
             </section>
           )}
+            </>
+          )}
+
+          <CategoriasResumen
+            categorias={categorias}
+            productos={productos}
+            onVerCategoria={onVerCategoria}
+            onCrear={onCrearCategoria}
+            onRenombrar={onRenombrarCategoria}
+            onEliminar={onEliminarCategoria}
+          />
         </>
       )}
     </div>
