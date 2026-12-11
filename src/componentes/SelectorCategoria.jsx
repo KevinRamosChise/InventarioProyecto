@@ -6,7 +6,7 @@ function Chip({ activo, tema, onClick, children }) {
       type="button"
       aria-pressed={activo}
       onClick={onClick}
-      className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold transition active:scale-[0.98] ${
+      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition active:scale-[0.98] ${
         activo ? `${tema.fondo} text-white shadow-sm` : 'bg-relleno text-texto-suave'
       }`}
     >
@@ -78,7 +78,7 @@ export default function SelectorCategoria({
       )}
 
       {!creando && (
-        <p className="mt-1.5 text-[11.5px] leading-relaxed text-texto-tenue">
+        <p className="mt-1.5 text-[12px] leading-relaxed text-texto-tenue">
           Agrupa productos como Servilletas, Arroz o Bolsas.
         </p>
       )}

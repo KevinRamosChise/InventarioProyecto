@@ -1,20 +1,140 @@
-import { analizarHistorial } from '../lib/calculos.js';
-import { formatoFecha, formatoSoles, formatoSolesOpcional } from '../lib/formato.js';
+import { useState } from 'react';
+import { analizarHistorial, redondear2 } from '../lib/calculos.js';
+import { formatoFecha, formatoPorcentaje, formatoSoles } from '../lib/formato.js';
 import { TEMAS } from '../lib/temas.js';
-import EtiquetaVariacion from './EtiquetaVariacion.jsx';
+import CuadriculaRentabilidad from './CuadriculaRentabilidad.jsx';
 import {
   IconoAlerta,
   IconoBolsa,
-  IconoChevron,
   IconoEditar,
   IconoEliminar,
-  IconoEtiqueta,
   IconoMas,
+  IconoOjo,
 } from './Iconos.jsx';
 
+const UMBRAL_PACK = 0.005;
+
+const formatoNumero = new Intl.NumberFormat('es-PE', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** Formatea un monto con 2 decimales sin prefijo "S/" (el encabezado indica la moneda). */
+export function formatoMonto(valor) {
+  if (valor === null || valor === undefined) return '—';
+  const numero = Number(valor);
+  if (!Number.isFinite(numero)) return '—';
+  const redondeado = redondear2(numero);
+  return redondeado < 0
+    ? `−${formatoNumero.format(Math.abs(redondeado))}`
+    : formatoNumero.format(redondeado);
+}
+
+/** Formatea fecha SQL (YYYY-MM-DD) como "dd/mm". */
+export function formatoFechaCorta(fechaISO) {
+  if (!fechaISO) return '';
+  const [, mes, dia] = String(fechaISO).slice(0, 10).split('-');
+  if (!mes || !dia) return String(fechaISO);
+  return `${dia}/${mes}`;
+}
+
+/**
+ * Calcula la variación del costo del pack respecto a la compra anterior.
+ * Devuelve estado, diferencia y etiqueta exacta para el badge y el historial.
+ */
+export function calcularVariacionPack(precioActual, precioAnterior) {
+  if (precioAnterior === null || precioAnterior === undefined) {
+    return { estado: 'primero', diferencia: 0, texto: 'Primer registro' };
+  }
+
+  const diferencia = Number(precioActual) - Number(precioAnterior);
+  if (diferencia > UMBRAL_PACK) {
+    return {
+      estado: 'subio',
+      diferencia,
+      texto: `▲ +${formatoSoles(diferencia)}`,
+    };
+  }
+  if (diferencia < -UMBRAL_PACK) {
+    return {
+      estado: 'bajo',
+      diferencia,
+      texto: `▼ −${formatoSoles(Math.abs(diferencia))}`,
+    };
+  }
+  return { estado: 'igual', diferencia: 0, texto: '= sin cambio' };
+}
+
+/** Calcula el margen porcentual entero respecto al precio de venta. */
+export function calcularMargen(ganancia, venta) {
+  if (ganancia === null || ganancia === undefined) return null;
+  if (venta === null || venta === undefined || venta <= 0) return null;
+  return Math.round((ganancia / venta) * 100);
+}
+
+/** Construye las filas de la tabla de rentabilidad (Unidad, Pack y Pack x unid.). */
+export function construirFilasRentabilidad(compra) {
+  if (!compra) return [];
+
+  const costoPack = Number(compra.precio_pack);
+  const unidades = Number(compra.unidades_por_pack);
+  const costoUnidad = compra.costoUnidad;
+
+  const ventaUnidad = compra.ventaUnidadDefinida ? compra.ventaUnidad : null;
+  const gananciaUnidad = compra.ventaUnidadDefinida ? compra.gananciaUnidad : null;
+
+  const filas = [
+    {
+      clave: 'unidad',
+      etiqueta: 'Unidad',
+      costo: costoUnidad,
+      venta: ventaUnidad,
+      ganancia: gananciaUnidad,
+      margen: calcularMargen(gananciaUnidad, ventaUnidad),
+    },
+  ];
+
+  const ventaPack = compra.ventaPackDefinida ? compra.ventaPack : null;
+  const gananciaPack = ventaPack !== null ? ventaPack - costoPack : null;
+  filas.push({
+    clave: 'pack',
+    etiqueta: 'Pack',
+    costo: costoPack,
+    venta: ventaPack,
+    ganancia: gananciaPack,
+    margen: calcularMargen(gananciaPack, ventaPack),
+  });
+
+  const ventaPorUnidades = ventaUnidad !== null ? ventaUnidad * unidades : null;
+  const gananciaPorUnidades = ventaPorUnidades !== null ? ventaPorUnidades - costoPack : null;
+  filas.push({
+    clave: 'pack-unidades',
+    etiqueta: 'Pack x unid.',
+    costo: costoPack,
+    venta: ventaPorUnidades,
+    ganancia: gananciaPorUnidades,
+    margen: calcularMargen(gananciaPorUnidades, ventaPorUnidades),
+  });
+
+  return filas;
+}
+
 function colorGanancia(valor) {
-  if (valor < 0) return 'text-peligro';
-  if (valor > 0) return 'text-exito';
+  if (valor === null || valor === undefined) return 'text-texto-tenue';
+  if (valor < -UMBRAL_PACK) return 'text-peligro';
+  if (valor > UMBRAL_PACK) return 'text-exito';
+  return 'text-texto-suave';
+}
+
+function estilosBadgeVariacion(estado) {
+  if (estado === 'subio') return 'bg-peligro-suave text-peligro';
+  if (estado === 'bajo') return 'bg-exito-suave text-exito';
+  return 'bg-relleno text-texto-suave';
+}
+
+function colorTextoVariacion(estado) {
+  if (estado === 'subio') return 'text-peligro';
+  if (estado === 'bajo') return 'text-exito';
   return 'text-texto-suave';
 }
 
@@ -28,381 +148,408 @@ function diasHastaVencimiento(fechaVencimiento) {
   return Math.ceil((vencimiento - hoy) / (1000 * 60 * 60 * 24));
 }
 
-/** Badge de alerta cuando el producto está próximo a vencer. */
 function AlertaVencimiento({ diasRestantes }) {
   const proximo = diasRestantes !== null && diasRestantes <= 10 && diasRestantes >= 0;
   if (!proximo) return null;
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-peligro-suave px-2 py-0.5 text-[10px] font-semibold text-peligro">
+    <span className="inline-flex items-center gap-1 rounded-full bg-peligro-suave px-2 py-0.5 text-[11px] font-semibold text-peligro">
       <IconoAlerta className="h-3 w-3 shrink-0" />
-      {diasRestantes === 0 ? 'Vence hoy' : `Vence en ${diasRestantes} día${diasRestantes !== 1 ? 's' : ''}`}
+      {diasRestantes === 0
+        ? 'Vence hoy'
+        : `Vence en ${diasRestantes} día${diasRestantes !== 1 ? 's' : ''}`}
     </span>
   );
 }
 
-function Metrica({ etiqueta, valor, color = 'text-texto' }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-[10.5px] font-medium leading-tight text-texto-suave">{etiqueta}</dt>
-      <dd className={`tnum mt-1 truncate text-[14px] font-semibold ${color}`}>{valor}</dd>
-    </div>
-  );
+function textoVariacionUnidad(variacion) {
+  if (!variacion || variacion.estado === 'primero') return 'Primer registro';
+  if (variacion.estado === 'igual') return 'Sin cambio';
+  const prefijo = variacion.estado === 'subio' ? '▲ Subió' : '▼ Bajó';
+  return `${prefijo} ${formatoSoles(Math.abs(variacion.diferencia))} (${formatoPorcentaje(
+    variacion.porcentaje,
+  )})`;
 }
 
-/** Celda reutilizable del resumen de rentabilidad (etiqueta arriba, monto abajo). */
-function Celda({ etiqueta, valor, color = 'text-texto', colSpan }) {
-  return (
-    <div
-      className="min-w-0"
-      style={{ gridColumn: colSpan ? `span ${colSpan}` : 'span 1' }}
-    >
-      <dt className="text-[10px] font-medium leading-tight text-texto-suave">
-        {etiqueta}
-      </dt>
-      <dd className={`tnum mt-0.5 text-[14px] font-semibold ${color}`}>
-        {valor}
-      </dd>
-    </div>
-  );
-}
-
-/** Resumen de rentabilidad: 6 métricas en cuadrícula de 3 columnas y
- * la séptima debajo ocupando el ancho disponible. */
-function ResumenRentabilidad({ compra }) {
-  const costoPack = compra.costoUnidad * compra.unidades_por_pack;
-  const ventaPackDefinida = compra.ventaPackDefinida;
-  const ventaPack = ventaPackDefinida ? compra.ventaPack : null;
-  const ventaUnidadDefinida = compra.ventaUnidadDefinida;
-  const ventaUnidad = ventaUnidadDefinida ? compra.ventaUnidad : null;
-
-  const gananciaU = compra.gananciaUnidad;
-
-  // Ganancia pack (unidades): vender todas las unidades individualmente
-  const gananciaPackUnidades =
-    ventaUnidad !== null ? ventaUnidad * compra.unidades_por_pack - costoPack : null;
-
-  // Ganancia pack (venta completa): vender el pack completo
-  const gananciaPackCompleta =
-    ventaPack !== null ? ventaPack - costoPack : null;
-
-  const colorGananciaU =
-    gananciaU !== null && gananciaU < 0
-      ? 'text-peligro'
-      : gananciaU !== null && gananciaU > 0
-        ? 'text-exito'
-        : 'text-texto-suave';
-  const colorGananciaPackUnidades =
-    gananciaPackUnidades !== null && gananciaPackUnidades < 0
-      ? 'text-peligro'
-      : gananciaPackUnidades !== null && gananciaPackUnidades > 0
-        ? 'text-exito'
-        : 'text-texto-suave';
-  const colorGananciaPackCompleta =
-    gananciaPackCompleta !== null && gananciaPackCompleta < 0
-      ? 'text-peligro'
-      : gananciaPackCompleta !== null && gananciaPackCompleta > 0
-        ? 'text-exito'
-        : 'text-texto-suave';
-
-  return (
-    <div className="mt-4 grid grid-cols-3 gap-x-2 gap-y-2 text-[11px]">
-      <Celda etiqueta="Costo/u" valor={formatoSoles(compra.costoUnidad)} />
-      <Celda
-        etiqueta="Venta/u"
-        valor={ventaUnidadDefinida ? formatoSoles(ventaUnidad) : '—'}
-        color={ventaUnidadDefinida ? 'text-texto' : 'text-texto-tenue'}
-      />
-      <Celda
-        etiqueta="Ganancia/u"
-        valor={formatoSolesOpcional(gananciaU)}
-        color={colorGananciaU}
-      />
-      <Celda etiqueta="Costo/pack" valor={formatoSoles(costoPack)} />
-      <Celda
-        etiqueta="Venta/pack"
-        valor={formatoSolesOpcional(ventaPack)}
-        color={ventaPackDefinida ? 'text-texto' : 'text-texto-tenue'}
-      />
-      <Celda
-        etiqueta="Ganancia/u"
-        valor={formatoSolesOpcional(gananciaPackUnidades)}
-        color={colorGananciaPackUnidades}
-      />
-      <Celda
-        etiqueta="Ganancia pack (venta completa)"
-        colSpan={3}
-        valor={formatoSolesOpcional(gananciaPackCompleta)}
-        color={colorGananciaPackCompleta}
-      />
-    </div>
-  );
-}
-
-function HistorialItem({ compra, onEditar, onEliminar }) {
+function estadoRentabilidadCompra(compra) {
+  const hayVenta = compra.ventaUnidadDefinida || compra.ventaPackDefinida;
+  if (!hayVenta) {
+    return { texto: 'Sin definir', clase: 'bg-relleno text-texto-suave' };
+  }
   const perdida =
-    (compra.gananciaUnidad !== null && compra.gananciaUnidad < 0) ||
-    (compra.gananciaPack !== null && compra.gananciaPack < 0);
+    (compra.gananciaUnidad !== null && compra.gananciaUnidad < -UMBRAL_PACK) ||
+    (compra.gananciaPack !== null && compra.gananciaPack < -UMBRAL_PACK);
+  if (perdida) {
+    return { texto: 'No rentable', clase: 'bg-peligro-suave text-peligro' };
+  }
+  const ganancia =
+    (compra.gananciaUnidad !== null && compra.gananciaUnidad > UMBRAL_PACK) ||
+    (compra.gananciaPack !== null && compra.gananciaPack > UMBRAL_PACK);
+  if (ganancia) {
+    return { texto: 'Rentable', clase: 'bg-exito-suave text-exito' };
+  }
+  return { texto: 'Sin ganancia', clase: 'bg-relleno text-texto-suave' };
+}
 
-  const ventas = [];
-  if (compra.ventaUnidadDefinida) {
-    ventas.push(`venta ${formatoSoles(compra.ventaUnidad)} por unidad`);
-  }
-  if (compra.ventaPackDefinida) {
-    ventas.push(`${formatoSoles(compra.ventaPack)} el pack`);
-  }
+function DetalleCompraHistorial({ compra, variacionPack }) {
+  const estado = estadoRentabilidadCompra(compra);
+  const diasVenc = diasHastaVencimiento(compra.fecha_vencimiento);
+  const perdida =
+    (compra.gananciaUnidad !== null && compra.gananciaUnidad < -UMBRAL_PACK) ||
+    (compra.gananciaPack !== null && compra.gananciaPack < -UMBRAL_PACK);
 
   return (
-    <li className="rounded-[16px] bg-superficie p-3.5 ring-1 ring-separador">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[13px] font-semibold text-texto">{formatoFecha(compra.fecha)}</p>
-        <EtiquetaVariacion variacion={compra.variacion} />
+    <div className="mb-2 rounded-[14px] bg-superficie-2 p-3 ring-1 ring-separador">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <p className="text-[12px] font-semibold text-texto-suave">Rentabilidad de la compra</p>
+        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${estado.clase}`}>
+          {estado.texto}
+        </span>
       </div>
 
-      <p className="mt-1 text-[11.5px] leading-relaxed text-texto-suave">
-        Pack de {compra.unidades_por_pack} unid. a {formatoSoles(compra.precio_pack)}
-        {ventas.length > 0 ? ` · ${ventas.join(' · ')}` : ''}
-      </p>
+      <CuadriculaRentabilidad
+        costoUnidad={compra.costoUnidad}
+        unidadesPorPack={compra.unidades_por_pack}
+        ventaUnidad={compra.ventaUnidad}
+        ventaUnidadDefinida={compra.ventaUnidadDefinida}
+        ventaPack={compra.ventaPack}
+        ventaPackDefinida={compra.ventaPackDefinida}
+        gananciaUnidad={compra.gananciaUnidad}
+      />
 
-      <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-2 text-[11px]">
-        <Celda etiqueta="Costo/u" valor={formatoSoles(compra.costoUnidad)} />
-        <Celda
-          etiqueta="Venta/u"
-          valor={
-            compra.ventaUnidadDefinida
-              ? formatoSoles(compra.ventaUnidad)
-              : '—'
-          }
-          color={compra.ventaUnidadDefinida ? 'text-texto' : 'text-texto-tenue'}
-        />
-        <Celda
-          etiqueta="Ganancia/u"
-          valor={formatoSolesOpcional(compra.gananciaUnidad)}
-          color={colorGanancia(compra.gananciaUnidad)}
-        />
-        <Celda
-          etiqueta="Costo/pack"
-          valor={formatoSoles(compra.costoUnidad * compra.unidades_por_pack)}
-        />
-        <Celda
-          etiqueta="Venta/pack"
-          valor={formatoSolesOpcional(compra.ventaPack)}
-          color={compra.ventaPack !== null ? 'text-texto' : 'text-texto-tenue'}
-        />
-        <Celda
-          etiqueta="Ganancia pack (unidades)"
-          valor={
-            compra.ventaUnidadDefinida
-              ? formatoSolesOpcional(
-                  compra.ventaUnidad *
-                    compra.unidades_por_pack -
-                    compra.costoUnidad * compra.unidades_por_pack
-                )
-              : '—'
-          }
-          color={
-            compra.ventaUnidadDefinida
-              ? colorGanancia(
-                  compra.ventaUnidad *
-                    compra.unidades_por_pack -
-                    compra.costoUnidad * compra.unidades_por_pack
-                )
-              : 'text-texto-suave'
-          }
-        />
-        <Celda
-          etiqueta="Ganancia pack (venta completa)"
-          colSpan={3}
-          valor={formatoSolesOpcional(compra.gananciaPack)}
-          color={colorGanancia(compra.gananciaPack)}
-        />
-      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-separador pt-2.5 text-[11px]">
+        <div className="min-w-0">
+          <dt className="font-medium text-texto-tenue">Unidades por pack</dt>
+          <dd className="tnum mt-0.5 font-semibold text-texto">
+            {compra.unidades_por_pack} unid.
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="font-medium text-texto-tenue">Precio del pack</dt>
+          <dd className="tnum mt-0.5 font-semibold text-texto">
+            {formatoSoles(compra.precio_pack)}
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="font-medium text-texto-tenue">Variación costo/u</dt>
+          <dd className="tnum mt-0.5 font-medium text-texto-suave">
+            {textoVariacionUnidad(compra.variacion)}
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="font-medium text-texto-tenue">Variación pack</dt>
+          <dd className={`tnum mt-0.5 font-semibold ${colorTextoVariacion(variacionPack.estado)}`}>
+            {variacionPack.texto}
+          </dd>
+        </div>
+        <div className="col-span-2 min-w-0">
+          <dt className="font-medium text-texto-tenue">Vencimiento</dt>
+          <dd className="mt-0.5 flex flex-wrap items-center gap-1.5 font-medium text-texto">
+            <span>
+              {compra.fecha_vencimiento ? formatoFecha(compra.fecha_vencimiento) : 'Sin fecha'}
+            </span>
+            {diasVenc !== null && diasVenc < 0 && (
+              <span className="rounded-full bg-peligro-suave px-2 py-0.5 text-[11px] font-semibold text-peligro">
+                Vencido
+              </span>
+            )}
+            <AlertaVencimiento diasRestantes={diasVenc} />
+          </dd>
+        </div>
+      </dl>
 
       {perdida && (
-        <p className="mt-2 text-[11px] font-semibold text-peligro">
+        <p className="mt-2.5 flex items-center gap-1.5 rounded-[10px] bg-peligro-suave px-2.5 py-1.5 text-[11px] font-semibold text-peligro">
+          <IconoAlerta className="h-3.5 w-3.5 shrink-0" />
           Venta a pérdida en esta compra.
         </p>
       )}
-
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => onEditar(compra)}
-          className="flex min-h-12 items-center justify-center gap-1.5 rounded-[11px] bg-superficie-2 text-[12px] font-semibold text-texto transition active:scale-[0.99]"
-        >
-          <IconoEditar className="h-4 w-4" />
-          Editar
-        </button>
-        <button
-          type="button"
-          onClick={() => onEliminar(compra)}
-          className="flex min-h-12 items-center justify-center gap-1.5 rounded-[11px] bg-peligro-suave text-[12px] font-semibold text-peligro transition active:scale-[0.99]"
-        >
-          <IconoEliminar className="h-4 w-4" />
-          Eliminar
-        </button>
-      </div>
-    </li>
+    </div>
   );
 }
 
 export default function ProductoCard({
   producto,
-  expandido,
-  onToggle,
   onAgregarCompra,
   onEditarCompra,
   onEliminarCompra,
   onEditarProducto,
   onEliminarProducto,
 }) {
+  const [verTodo, setVerTodo] = useState(false);
+  const [compraDetalleId, setCompraDetalleId] = useState(null);
+
   const tema = TEMAS[producto.inventario] ?? TEMAS.abarrotes;
   const historial = analizarHistorial(producto.compras);
   const ultima = historial[0] ?? null;
+  const anterior = historial[1] ?? null;
+
+  const variacionActual = ultima
+    ? calcularVariacionPack(ultima.precio_pack, anterior?.precio_pack ?? null)
+    : null;
+
+  const filasRentabilidad = construirFilasRentabilidad(ultima);
+  const comprasVisibles = verTodo ? historial : historial.slice(0, 2);
+
+  const nombreCategoria = producto.categoria?.nombre ?? 'Sin categoría';
+  const proveedor = ultima?.proveedor ?? producto.proveedor ?? '—';
+
+  const tienePerdida = Boolean(
+    ultima &&
+      ((ultima.gananciaUnidad !== null && ultima.gananciaUnidad < 0) ||
+        (ultima.gananciaPack !== null && ultima.gananciaPack < 0)),
+  );
 
   return (
-    <article
-      className={`overflow-hidden rounded-[20px] bg-superficie ring-1 ring-separador transition-shadow ${
-        expandido ? 'shadow-[var(--shadow-elevada)]' : 'shadow-[var(--shadow-tarjeta)]'
-      }`}
-    >
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={expandido}
-        className="block w-full p-4 text-left transition active:bg-relleno/40"
-      >
-        <div className="flex items-start gap-3">
+    <article className="overflow-hidden rounded-[20px] bg-superficie shadow-[var(--shadow-tarjeta)] ring-1 ring-separador">
+      {/* 1. Cabecera */}
+      <header className="p-4">
+        <div className="flex items-start gap-2.5">
           <span
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] ${tema.fondoSuave} ${tema.texto}`}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] ${tema.fondoSuave} ${tema.texto}`}
           >
-            <IconoBolsa className="h-5 w-5" />
+            <IconoBolsa className="h-[18px] w-[18px]" />
           </span>
 
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[15px] font-semibold tracking-tight text-texto">
-              {producto.nombre}
-            </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-              {producto.categoria && (
-                <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-relleno px-2 py-0.5 text-[10.5px] font-medium text-texto-suave">
-                  <IconoEtiqueta className="h-3 w-3 shrink-0 opacity-80" />
-                  <span className="truncate">{producto.categoria.nombre}</span>
+            <div className="flex items-start justify-between gap-2">
+              <h2 className="min-w-0 flex-1 text-[16px] font-bold leading-snug tracking-tight text-texto">
+                {producto.nombre}
+              </h2>
+
+              {variacionActual && (
+                <span
+                  className={`tnum shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none ${estilosBadgeVariacion(
+                    variacionActual.estado,
+                  )}`}
+                >
+                  {variacionActual.texto}
                 </span>
               )}
-              <p className="min-w-0 flex-1 truncate text-[12px] text-texto-suave">
-                {producto.detalle ||
-                  `${historial.length} compra${historial.length === 1 ? '' : 's'} registrada${
-                    historial.length === 1 ? '' : 's'
-                  }`}
-              </p>
             </div>
-          </div>
 
-          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-relleno text-texto-tenue">
-            <IconoChevron
-              className={`h-4 w-4 transition-transform duration-300 ${expandido ? 'rotate-180' : ''}`}
-            />
-          </span>
+            {ultima ? (
+              <>
+                <p className="mt-1.5 text-[12px] leading-snug text-texto-suave">
+                  {nombreCategoria} · {proveedor} · Pack x{ultima.unidades_por_pack} ·{' '}
+                  {formatoFecha(ultima.fecha)}
+                </p>
+                <p className="tnum mt-0.5 text-[12px] leading-snug text-texto-tenue">
+                  {historial.length === 1
+                    ? '1 compra'
+                    : `${historial.length} compras · anterior: ${formatoSoles(
+                        anterior.precio_pack,
+                      )} (${formatoFechaCorta(anterior.fecha)})`}
+                </p>
+              </>
+            ) : (
+              <p className="mt-1.5 text-[12px] text-texto-suave">
+                {nombreCategoria} · {proveedor} · Sin compras registradas
+              </p>
+            )}
+          </div>
         </div>
 
-        {ultima ? (
-          <>
-            <ResumenRentabilidad compra={ultima} />
-
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[11px] text-texto-tenue">
-                {formatoFecha(ultima.fecha)} · pack {ultima.unidades_por_pack} ·{' '}
-                {formatoSoles(ultima.precio_pack)}
-              </p>
-              <EtiquetaVariacion variacion={ultima.variacion} />
-            </div>
-
-            {ultima.fecha_vencimiento && (
-              <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-texto-suave">
-                <IconoAlerta className="h-3.5 w-3.5 shrink-0 text-texto-tenue" />
+        {(ultima?.fecha_vencimiento || tienePerdida) && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 pl-[46px] text-[11px]">
+            {ultima?.fecha_vencimiento && (
+              <span className="inline-flex items-center gap-1 text-texto-suave">
                 <span>
                   Vence el{' '}
-                  <span className="font-semibold text-texto">
+                  <strong className="font-semibold text-texto">
                     {formatoFecha(ultima.fecha_vencimiento)}
-                  </span>
+                  </strong>
                 </span>
                 <AlertaVencimiento
                   diasRestantes={diasHastaVencimiento(ultima.fecha_vencimiento)}
                 />
-              </div>
-            )}
-
-            {((ultima.gananciaUnidad !== null && ultima.gananciaUnidad < 0) ||
-              (ultima.gananciaPack !== null && ultima.gananciaPack < 0)) && (
-              <p className="mt-2 text-[11px] font-semibold text-peligro">
-                Estás vendiendo a pérdida.
-              </p>
-            )}
-          </>
-        ) : (
-          <p className="mt-4 rounded-[12px] bg-superficie-2 px-3 py-2.5 text-[12px] text-texto-suave">
-            Sin compras registradas.
-          </p>
-        )}
-      </button>
-
-      {expandido && (
-        <div className="animar-vista border-t border-separador bg-superficie-2/70 p-3.5">
-          <div className="mb-3 flex items-center justify-between gap-2 px-0.5">
-            <div className="flex items-center gap-2">
-              <h3 className="text-[13px] font-semibold text-texto">Historial</h3>
-              <span className="rounded-full bg-relleno px-2 py-0.5 text-[10px] font-semibold text-texto-suave">
-                {historial.length}
               </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => onAgregarCompra(producto)}
-              className={`flex min-h-12 items-center gap-1.5 rounded-[12px] px-3.5 text-[12px] font-semibold text-white shadow-sm transition active:scale-[0.98] ${tema.fondo}`}
-            >
-              <IconoMas className="h-4 w-4" />
-              Agregar compra
-            </button>
+            )}
+            {tienePerdida && (
+              <span className="font-semibold text-peligro">Venta a pérdida</span>
+            )}
           </div>
+        )}
+      </header>
 
-          {historial.length === 0 ? (
-            <p className="rounded-[16px] bg-superficie p-4 text-center text-[13px] text-texto-suave ring-1 ring-separador">
-              Este producto todavía no tiene compras.
-            </p>
-          ) : (
-            <ul className="space-y-2.5">
-              {historial.map((compra) => (
-                <HistorialItem
-                  key={compra.id}
-                  compra={compra}
-                  onEditar={onEditarCompra}
-                  onEliminar={onEliminarCompra}
-                />
-              ))}
-            </ul>
-          )}
+      {/* 2. Tabla de rentabilidad */}
+      {ultima ? (
+        <section
+          aria-label="Tabla de rentabilidad"
+          className="border-t border-separador px-4 py-3"
+        >
+          <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.35fr)] items-baseline gap-x-2 gap-y-2">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.02em] text-texto-tenue">
+              S/
+            </span>
+            <span className="text-right text-[11px] font-semibold text-texto-suave">Costo</span>
+            <span className="text-right text-[11px] font-semibold text-texto-suave">Venta</span>
+            <span className="text-right text-[11px] font-semibold text-texto-suave">Ganancia</span>
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => onEditarProducto(producto)}
-              className="flex min-h-12 items-center justify-center gap-2 rounded-[12px] bg-superficie text-[12px] font-semibold text-texto ring-1 ring-separador transition active:scale-[0.99]"
-            >
-              <IconoEditar className="h-4 w-4" />
-              Editar producto
-            </button>
-            <button
-              type="button"
-              onClick={() => onEliminarProducto(producto)}
-              className="flex min-h-12 items-center justify-center gap-2 rounded-[12px] bg-superficie text-[12px] font-semibold text-peligro ring-1 ring-separador transition active:scale-[0.99]"
-            >
-              <IconoEliminar className="h-4 w-4" />
-              Eliminar
-            </button>
+            {filasRentabilidad.map((fila) => (
+              <div key={fila.clave} className="contents">
+                <span className="truncate text-[12px] font-medium text-texto-suave">
+                  {fila.etiqueta}
+                </span>
+                <span className="tnum text-right text-[14px] font-semibold text-texto">
+                  {formatoMonto(fila.costo)}
+                </span>
+                <span
+                  className={`tnum text-right text-[14px] font-semibold ${
+                    fila.venta !== null ? 'text-texto' : 'text-texto-tenue'
+                  }`}
+                >
+                  {formatoMonto(fila.venta)}
+                </span>
+                <span className="tnum whitespace-nowrap text-right">
+                  <span className={`text-[14px] font-semibold ${colorGanancia(fila.ganancia)}`}>
+                    {formatoMonto(fila.ganancia)}
+                  </span>
+                  {fila.margen !== null && (
+                    <span className="ml-1 text-[11px] font-medium text-texto-tenue">
+                      ({fila.margen}%)
+                    </span>
+                  )}
+                </span>
+              </div>
+            ))}
           </div>
+        </section>
+      ) : (
+        <div className="border-t border-separador px-4 py-3">
+          <p className="text-[12px] text-texto-suave">
+            Agrega una compra para calcular costos y rentabilidad.
+          </p>
         </div>
       )}
+
+      {/* 3. Historial */}
+      <section aria-label="Historial de compras" className="border-t border-separador px-4 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[12px] font-semibold uppercase tracking-[0.02em] text-texto-suave">
+            Historial
+          </h3>
+          <button
+            type="button"
+            onClick={() => onAgregarCompra(producto)}
+            className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[12px] font-semibold text-white shadow-sm transition-[transform,opacity] duration-150 active:scale-[0.97] ${tema.fondo}`}
+          >
+            <IconoMas className="h-3.5 w-3.5" />
+            Agregar
+          </button>
+        </div>
+
+        {historial.length === 0 ? (
+          <p className="mt-2 text-[12px] text-texto-tenue">Sin compras todavía.</p>
+        ) : (
+          <>
+            <ul className="mt-2 divide-y divide-separador">
+              {comprasVisibles.map((compra, indice) => {
+                const compraAnterior = historial[indice + 1] ?? null;
+                const variacion = calcularVariacionPack(
+                  compra.precio_pack,
+                  compraAnterior?.precio_pack ?? null,
+                );
+                const abierta = compraDetalleId === compra.id;
+                return (
+                  <li key={compra.id} className="first:pt-0 last:pb-0">
+                    <div className="flex items-center justify-between gap-2 py-1.5">
+                      <p className="tnum min-w-0 flex-1 text-[12px] leading-snug text-texto-suave">
+                        <span className="font-semibold text-texto">
+                          {formatoFecha(compra.fecha)}
+                        </span>
+                        {' · '}
+                        <span className="font-medium text-texto">
+                          {formatoSoles(compra.precio_pack)}
+                        </span>
+                        {' · '}
+                        <span>{formatoSoles(compra.costoUnidad)}/u</span>
+                        {' · '}
+                        <span className={`font-semibold ${colorTextoVariacion(variacion.estado)}`}>
+                          {variacion.texto}
+                        </span>
+                      </p>
+
+                      <div className="flex shrink-0 items-center">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCompraDetalleId((actual) => (actual === compra.id ? null : compra.id))
+                          }
+                          aria-expanded={abierta}
+                          aria-label={
+                            abierta
+                              ? `Ocultar rentabilidad de la compra del ${formatoFecha(compra.fecha)}`
+                              : `Ver rentabilidad de la compra del ${formatoFecha(compra.fecha)}`
+                          }
+                          title="Ver rentabilidad y datos"
+                          className={`flex h-9 w-9 items-center justify-center rounded-full transition active:scale-95 ${
+                            abierta
+                              ? `${tema.fondoSuave} ${tema.texto}`
+                              : 'text-texto-suave active:bg-relleno'
+                          }`}
+                        >
+                          <IconoOjo abierto={!abierta} className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onEditarCompra(compra)}
+                          aria-label={`Editar compra del ${formatoFecha(compra.fecha)}`}
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-texto-suave transition active:scale-95 active:bg-relleno"
+                        >
+                          <IconoEditar className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onEliminarCompra(compra)}
+                          aria-label={`Eliminar compra del ${formatoFecha(compra.fecha)}`}
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-peligro transition active:scale-95 active:bg-peligro-suave"
+                        >
+                          <IconoEliminar className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {abierta && (
+                      <DetalleCompraHistorial compra={compra} variacionPack={variacion} />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+
+            {historial.length > 2 && (
+              <button
+                type="button"
+                onClick={() => setVerTodo((actual) => !actual)}
+                className={`mt-2 inline-flex min-h-9 items-center text-[12px] font-semibold transition active:opacity-70 ${tema.texto}`}
+              >
+                {verTodo ? 'ocultar' : `ver todo (${historial.length}) ›`}
+              </button>
+            )}
+          </>
+        )}
+      </section>
+
+      {/* Acciones del producto */}
+      <footer className="grid grid-cols-2 border-t border-separador bg-superficie-2/40">
+        <button
+          type="button"
+          onClick={() => onEditarProducto(producto)}
+          className="flex min-h-11 items-center justify-center gap-1.5 border-r border-separador text-[12px] font-semibold text-texto-suave transition active:bg-relleno"
+        >
+          <IconoEditar className="h-3.5 w-3.5" />
+          Editar producto
+        </button>
+        <button
+          type="button"
+          onClick={() => onEliminarProducto(producto)}
+          className="flex min-h-11 items-center justify-center gap-1.5 text-[12px] font-semibold text-peligro transition active:bg-peligro-suave"
+        >
+          <IconoEliminar className="h-3.5 w-3.5" />
+          Eliminar
+        </button>
+      </footer>
     </article>
   );
 }

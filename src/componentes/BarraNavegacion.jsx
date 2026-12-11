@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   IconoCuenta,
   IconoInventario,
@@ -19,29 +20,52 @@ function inicialDe(correo) {
 export default function BarraNavegacion({ vista, onCambiar, sesion, onSalir, saliendo }) {
   const actual = SECCIONES.find((s) => s.clave === vista) ?? SECCIONES[0];
   const correo = sesion?.user?.email ?? '';
+  const [desplazado, setDesplazado] = useState(false);
+
+  useEffect(() => {
+    function alDesplazar() {
+      setDesplazado(window.scrollY > 40);
+    }
+    alDesplazar();
+    window.addEventListener('scroll', alDesplazar, { passive: true });
+    return () => window.removeEventListener('scroll', alDesplazar);
+  }, [vista]);
 
   return (
     <>
-      {/* Barra superior móvil */}
-      <header className="cristal pt-seguro sticky top-0 z-30 border-b border-separador lg:hidden">
-        <div className="flex h-14 items-center gap-3 px-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-gradient-to-br from-abarrotes to-descartables text-white shadow-sm">
-            <IconoInventario className="h-5 w-5" />
+      {/* Barra superior móvil: revela título y cristal al hacer scroll sobre el título grande */}
+      <header
+        className={`pt-seguro sticky top-0 z-30 transition-colors duration-200 lg:hidden ${
+          desplazado ? 'cristal border-b border-separador' : 'bg-fondo/80'
+        }`}
+      >
+        <div className="flex h-12 items-center gap-3 px-4">
+          <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-abarrotes to-descartables text-white shadow-sm">
+            <IconoInventario className="h-4 w-4" />
           </div>
-          <p className="flex-1 text-[15px] font-semibold tracking-tight">{actual.etiqueta}</p>
+          <p
+            className={`flex-1 text-[15px] font-semibold tracking-tight transition-opacity duration-200 ${
+              desplazado ? 'opacity-100' : 'opacity-0'
+            }`}
+            aria-hidden={!desplazado}
+          >
+            {actual.etiqueta}
+          </p>
           <button
             type="button"
             onClick={() => onCambiar('cuenta')}
             aria-label="Abrir cuenta"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-relleno text-[13px] font-semibold text-texto-suave transition active:scale-95"
+            className="-mr-1 flex h-11 w-11 items-center justify-center rounded-full transition active:scale-95"
           >
-            {inicialDe(correo)}
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-relleno text-[13px] font-semibold text-texto-suave">
+              {inicialDe(correo)}
+            </span>
           </button>
         </div>
       </header>
 
       {/* Barra lateral escritorio */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] flex-col border-r border-separador bg-superficie/60 px-4 py-6 backdrop-blur-xl lg:flex">
+      <aside className="cristal fixed inset-y-0 left-0 z-40 hidden w-[260px] flex-col border-r border-separador px-4 py-6 lg:flex">
         <div className="flex items-center gap-3 px-2">
           <div className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-gradient-to-br from-abarrotes to-descartables text-white shadow-sm">
             <IconoInventario className="h-6 w-6" />
@@ -97,7 +121,7 @@ export default function BarraNavegacion({ vista, onCambiar, sesion, onSalir, sal
               {saliendo ? 'Saliendo…' : 'Cerrar sesión'}
             </button>
           </div>
-          <p className="px-2 text-[10px] leading-relaxed text-texto-tenue">
+          <p className="px-2 text-[11px] leading-relaxed text-texto-tenue">
             Datos sincronizados con Supabase
           </p>
         </div>
@@ -117,7 +141,7 @@ export default function BarraNavegacion({ vista, onCambiar, sesion, onSalir, sal
                 type="button"
                 onClick={() => onCambiar(clave)}
                 aria-current={activo ? 'page' : undefined}
-                className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-[12px] text-[10px] font-medium transition ${
+                className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-[12px] text-[11px] font-semibold transition ${
                   activo ? 'text-acento' : 'text-texto-suave'
                 }`}
               >

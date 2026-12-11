@@ -50,6 +50,20 @@ VITE_SUPABASE_ANON_KEY=tu-anon-key-publica`}
   );
 }
 
+export function BannerSinConexion() {
+  return (
+    <div
+      role="status"
+      className="flex items-center gap-2.5 rounded-[16px] bg-aviso-suave px-3.5 py-2.5 text-[13px] font-medium text-aviso"
+    >
+      <IconoAlerta className="h-4 w-4 shrink-0" />
+      <p className="flex-1 leading-snug">
+        Sin conexión a internet. Mostrando los últimos datos guardados.
+      </p>
+    </div>
+  );
+}
+
 export function BannerError({ mensaje, onCerrar, accion }) {
   if (!mensaje) return null;
   return (
@@ -65,9 +79,11 @@ export function BannerError({ mensaje, onCerrar, accion }) {
           type="button"
           onClick={onCerrar}
           aria-label="Cerrar aviso"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-peligro/10 transition active:scale-95"
+          className="-my-1.5 -mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-95"
         >
-          <IconoCerrar className="h-4 w-4" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-peligro/10">
+            <IconoCerrar className="h-4 w-4" />
+          </span>
         </button>
       )}
     </div>
@@ -89,14 +105,14 @@ export function ListaVacia({ titulo, texto, accion, icono: Icono = IconoBolsa })
 
 export function EsqueletoLista() {
   return (
-    <div className="space-y-3" aria-hidden="true">
-      {[0, 1, 2].map((i) => (
+    <div className="grid gap-3 lg:grid-cols-2" aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => (
         <div key={i} className="tarjeta animar-pulso p-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-[12px] bg-relleno" />
+            <div className="h-10 w-10 shrink-0 rounded-[12px] bg-relleno" />
             <div className="flex-1">
-              <div className="h-3.5 w-2/3 rounded-full bg-relleno" />
-              <div className="mt-2 h-2.5 w-1/3 rounded-full bg-relleno" />
+              <div className="h-4 w-2/3 rounded-full bg-relleno" />
+              <div className="mt-2 h-3 w-1/3 rounded-full bg-relleno" />
             </div>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-3">
@@ -104,8 +120,37 @@ export function EsqueletoLista() {
             <div className="h-9 rounded-[10px] bg-relleno" />
             <div className="h-9 rounded-[10px] bg-relleno" />
           </div>
+          <div className="mt-3 h-3 w-1/2 rounded-full bg-relleno" />
         </div>
       ))}
+    </div>
+  );
+}
+
+export function EsqueletoResumen() {
+  return (
+    <div className="space-y-5" aria-hidden="true">
+      <div className="tarjeta animar-pulso p-5">
+        <div className="h-3 w-32 rounded-full bg-relleno" />
+        <div className="mt-3 h-10 w-20 rounded-[12px] bg-relleno" />
+        <div className="mt-3 h-2.5 w-full rounded-full bg-relleno" />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {[0, 1].map((i) => (
+          <div key={i} className="tarjeta animar-pulso p-4">
+            <div className="h-8 w-8 rounded-[10px] bg-relleno" />
+            <div className="mt-3 h-3 w-24 rounded-full bg-relleno" />
+            <div className="mt-2 h-5 w-20 rounded-full bg-relleno" />
+          </div>
+        ))}
+      </div>
+      <div className="tarjeta animar-pulso p-4">
+        <div className="h-3.5 w-28 rounded-full bg-relleno" />
+        <div className="mt-4 space-y-3">
+          <div className="h-10 rounded-[12px] bg-relleno" />
+          <div className="h-10 rounded-[12px] bg-relleno" />
+        </div>
+      </div>
     </div>
   );
 }

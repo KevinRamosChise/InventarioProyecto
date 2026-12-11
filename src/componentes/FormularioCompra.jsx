@@ -6,7 +6,7 @@ import { TEMAS } from '../lib/temas.js';
 import { compraDesdeFormulario, validarCompra } from '../lib/validacion.js';
 import CamposCompra from './CamposCompra.jsx';
 import { Spinner } from './Estados.jsx';
-import Modal from './Modal.jsx';
+import Modal, { BotonCancelarModal } from './Modal.jsx';
 
 export default function FormularioCompra({ producto, compra, onCerrar, onGuardado }) {
   const anterior = compra ? null : ultimaCompra(producto.compras);
@@ -82,7 +82,8 @@ export default function FormularioCompra({ producto, compra, onCerrar, onGuardad
       titulo={compra ? 'Editar compra' : 'Nueva compra'}
       subtitulo={producto.nombre}
       etiqueta={tema.nombre}
-      onCerrar={guardando ? () => {} : onCerrar}
+      onCerrar={onCerrar}
+      cerrable={!guardando}
     >
       <form onSubmit={enviar} className="space-y-5" noValidate>
         {anterior && cifrasAnterior && (
@@ -113,18 +114,15 @@ export default function FormularioCompra({ producto, compra, onCerrar, onGuardad
         )}
 
         <div className="grid grid-cols-2 gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onCerrar}
+          <BotonCancelarModal
+            onCerrar={onCerrar}
             disabled={guardando}
-            className="min-h-[50px] rounded-[14px] bg-superficie-2 px-4 text-[14px] font-semibold text-texto transition active:scale-[0.99] disabled:opacity-50"
-          >
-            Cancelar
-          </button>
+            className="min-h-[50px] rounded-[14px] bg-superficie-2 px-4 text-[14px] font-semibold text-texto transition-[transform,opacity] duration-150 active:scale-[0.99] disabled:opacity-50"
+          />
           <button
             type="submit"
             disabled={guardando}
-            className={`flex min-h-[50px] items-center justify-center gap-2 rounded-[14px] px-4 text-[14px] font-semibold text-white shadow-sm transition active:scale-[0.99] disabled:opacity-60 ${tema.fondo}`}
+            className="flex min-h-[50px] items-center justify-center gap-2 rounded-[14px] bg-acento-boton px-4 text-[15px] font-semibold text-white shadow-sm transition active:scale-[0.99] disabled:opacity-60"
           >
             {guardando ? <Spinner className="h-4 w-4" /> : null}
             {guardando ? 'Guardando…' : 'Guardar'}

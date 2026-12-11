@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { analizarHistorial } from '../lib/calculos.js';
 import { formatoFecha, formatoSoles, formatoSolesOpcional } from '../lib/formato.js';
 import { LISTA_INVENTARIOS, TEMAS } from '../lib/temas.js';
-import { BannerError, EsqueletoLista } from './Estados.jsx';
+import { BannerError, EsqueletoResumen } from './Estados.jsx';
 import CategoriasResumen from './CategoriasResumen.jsx';
 import {
   IconoAlerta,
@@ -93,10 +93,10 @@ function FilaMetrica({ etiqueta, valor, detalle, color = 'text-texto', Icono }) 
         </span>
       )}
       <p className="text-[11px] font-medium text-texto-suave">{etiqueta}</p>
-      <p className={`tnum mt-1 truncate text-[19px] font-semibold tracking-tight ${color}`}>
+      <p className={`tnum mt-1 truncate text-[20px] font-semibold tracking-tight ${color}`}>
         {valor}
       </p>
-      {detalle && <p className="mt-0.5 truncate text-[10.5px] text-texto-tenue">{detalle}</p>}
+      {detalle && <p className="mt-0.5 truncate text-[11px] text-texto-tenue">{detalle}</p>}
     </div>
   );
 }
@@ -149,7 +149,7 @@ export default function Resumen({
       )}
 
       {cargando ? (
-        <EsqueletoLista />
+        <EsqueletoResumen />
       ) : (
         <>
           {total === 0 ? (
@@ -164,7 +164,7 @@ export default function Resumen({
           <button
             type="button"
             onClick={() => onIrAInventario('abarrotes')}
-            className="mt-5 min-h-12 rounded-[13px] bg-abarrotes px-5 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98]"
+            className="mt-5 min-h-12 rounded-[13px] bg-acento-boton px-5 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98]"
           >
             Ir a Inventario
           </button>
@@ -201,7 +201,7 @@ export default function Resumen({
 
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
               {LISTA_INVENTARIOS.map((clave) => (
-                <span key={clave} className="flex items-center gap-1.5 text-[11.5px] text-texto-suave">
+                <span key={clave} className="flex items-center gap-1.5 text-[12px] text-texto-suave">
                   <span className={`h-2 w-2 rounded-full ${TEMAS[clave].punto}`} />
                   {TEMAS[clave].etiquetaCorta}
                   <span className="tnum font-semibold text-texto">
@@ -232,31 +232,33 @@ export default function Resumen({
             <div className="border-b border-separador px-4 py-3">
               <h2 className="text-[13px] font-semibold">Por inventario</h2>
             </div>
-            <div className="divide-y divide-separador">
-              {LISTA_INVENTARIOS.map((clave) => {
+            <div>
+              {LISTA_INVENTARIOS.map((clave, indice) => {
                 const t = TEMAS[clave];
                 const cantidad = porInventario[clave].length;
                 return (
-                  <button
-                    key={clave}
-                    type="button"
-                    onClick={() => onIrAInventario(clave)}
-                    className="fila-ajuste"
-                  >
-                    <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] ${t.fondoSuave} ${t.texto}`}
+                  <div key={clave}>
+                    {indice > 0 && <div className="ml-16 border-t border-separador" aria-hidden="true" />}
+                    <button
+                      type="button"
+                      onClick={() => onIrAInventario(clave)}
+                      className="fila-ajuste"
                     >
-                      <IconoBolsa className="h-4.5 w-4.5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13.5px] font-medium">{t.nombre}</span>
-                      <span className="block truncate text-[11px] text-texto-tenue">
-                        {t.descripcion}
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] ${t.fondoSuave} ${t.texto}`}
+                      >
+                        <IconoBolsa className="h-4.5 w-4.5" />
                       </span>
-                    </span>
-                    <span className="tnum text-[13px] font-semibold text-texto-suave">{cantidad}</span>
-                    <IconoChevron className="h-4 w-4 -rotate-90 text-texto-tenue" />
-                  </button>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-medium">{t.nombre}</span>
+                        <span className="block truncate text-[11px] text-texto-tenue">
+                          {t.descripcion}
+                        </span>
+                      </span>
+                      <span className="tnum text-[13px] font-semibold text-texto-suave">{cantidad}</span>
+                      <IconoChevron className="h-4 w-4 -rotate-90 text-texto-tenue" />
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -266,17 +268,19 @@ export default function Resumen({
             <div className="border-b border-separador px-4 py-3">
               <h2 className="text-[13px] font-semibold">Salud de precios</h2>
             </div>
-            <div className="divide-y divide-separador">
+            <div>
               <div className="flex min-h-12 items-center gap-3 px-4 py-3 text-[13px]">
                 <span className="h-2 w-2 rounded-full bg-peligro" />
                 <span className="flex-1">Subieron en su última compra</span>
                 <span className="tnum font-semibold">{subieron.length}</span>
               </div>
+              <div className="ml-9 border-t border-separador" aria-hidden="true" />
               <div className="flex min-h-12 items-center gap-3 px-4 py-3 text-[13px]">
                 <span className="h-2 w-2 rounded-full bg-exito" />
                 <span className="flex-1">Bajaron en su última compra</span>
                 <span className="tnum font-semibold">{bajaron.length}</span>
               </div>
+              <div className="ml-9 border-t border-separador" aria-hidden="true" />
               <div className="flex min-h-12 items-center gap-3 px-4 py-3 text-[13px]">
                 <span className="h-2 w-2 rounded-full bg-peligro" />
                 <span className="flex-1">Se venden a pérdida</span>
@@ -293,16 +297,17 @@ export default function Resumen({
                 <IconoAlerta className="h-4 w-4 text-peligro" />
                 <h2 className="text-[13px] font-semibold">Revisa estos precios</h2>
               </div>
-              <ul className="divide-y divide-separador">
-                {perdida.map(({ producto, compra }) => (
+              <ul>
+                {perdida.map(({ producto, compra }, indice) => (
                   <li key={producto.id}>
+                    {indice > 0 && <div className="ml-4 border-t border-separador" aria-hidden="true" />}
                     <button
                       type="button"
                       onClick={() => onVerProducto(producto)}
                       className="fila-ajuste"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13.5px] font-medium">
+                        <span className="block truncate text-[15px] font-medium">
                           {producto.nombre}
                         </span>
                         <span className="block truncate text-[11px] text-texto-tenue">
@@ -331,16 +336,17 @@ export default function Resumen({
                 <IconoAlerta className="h-4 w-4 text-peligro" />
                 <h2 className="text-[13px] font-semibold">Próximos a vencer</h2>
               </div>
-              <ul className="divide-y divide-separador">
-                {proximosAVencer.map(({ producto, compra, diasRestantes }) => (
+              <ul>
+                {proximosAVencer.map(({ producto, compra, diasRestantes }, indice) => (
                   <li key={producto.id}>
+                    {indice > 0 && <div className="ml-4 border-t border-separador" aria-hidden="true" />}
                     <button
                       type="button"
                       onClick={() => onVerProducto(producto)}
                       className="fila-ajuste"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13.5px] font-medium">
+                        <span className="block truncate text-[15px] font-medium">
                           {producto.nombre}
                         </span>
                         <span className="block truncate text-[11px] text-texto-tenue">
@@ -366,15 +372,16 @@ export default function Resumen({
               <div className="border-b border-separador px-4 py-3">
                 <h2 className="text-[13px] font-semibold">Sin compras registradas</h2>
               </div>
-              <ul className="divide-y divide-separador">
-                {sinCompras.map((producto) => (
+              <ul>
+                {sinCompras.map((producto, indice) => (
                   <li key={producto.id}>
+                    {indice > 0 && <div className="ml-4 border-t border-separador" aria-hidden="true" />}
                     <button
                       type="button"
                       onClick={() => onVerProducto(producto)}
                       className="fila-ajuste"
                     >
-                      <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium">
+                      <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
                         {producto.nombre}
                       </span>
                       <IconoChevron className="h-4 w-4 -rotate-90 text-texto-tenue" />

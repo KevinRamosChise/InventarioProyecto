@@ -1,6 +1,6 @@
 import { Spinner } from './Estados.jsx';
 import { IconoEliminar } from './Iconos.jsx';
-import Modal from './Modal.jsx';
+import Modal, { BotonCancelarModal } from './Modal.jsx';
 
 export default function Confirmar({
   titulo,
@@ -13,13 +13,13 @@ export default function Confirmar({
   error = '',
 }) {
   return (
-    <Modal titulo={titulo} onCerrar={cargando ? () => {} : onCerrar}>
+    <Modal titulo={titulo} onCerrar={onCerrar} cerrable={!cargando}>
       <div className="space-y-5">
         <div className="flex items-start gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-peligro-suave text-peligro">
             <IconoEliminar className="h-5 w-5" />
           </div>
-          <div className="text-[13.5px] leading-relaxed text-texto-suave">
+          <div className="text-[15px] leading-relaxed text-texto-suave">
             <p>{mensaje}</p>
             {detalle && <p className="mt-2 font-medium text-texto">{detalle}</p>}
           </div>
@@ -32,14 +32,11 @@ export default function Confirmar({
         )}
 
         <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={onCerrar}
+          <BotonCancelarModal
+            onCerrar={onCerrar}
             disabled={cargando}
-            className="min-h-[50px] rounded-[14px] bg-superficie-2 px-4 text-[14px] font-semibold text-texto transition active:scale-[0.99] disabled:opacity-50"
-          >
-            Cancelar
-          </button>
+            className="min-h-[50px] rounded-[14px] bg-superficie-2 px-4 text-[14px] font-semibold text-texto transition-[transform,opacity] duration-150 active:scale-[0.99] disabled:opacity-50"
+          />
           <button
             type="button"
             onClick={onConfirmar}

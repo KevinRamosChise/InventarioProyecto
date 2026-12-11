@@ -33,7 +33,7 @@ function EditorFila({ editor, tema, error, guardando, onCambiar, onGuardar, onCa
           <button
             type="submit"
             disabled={guardando}
-            className={`flex min-h-12 shrink-0 items-center gap-1.5 rounded-[12px] px-3.5 text-[12.5px] font-semibold text-white shadow-sm transition active:scale-[0.97] disabled:opacity-60 ${tema.fondo}`}
+            className="flex min-h-12 shrink-0 items-center gap-1.5 rounded-[12px] bg-acento-boton px-3.5 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.97] disabled:opacity-60"
           >
             {guardando ? <Spinner className="h-4 w-4" /> : null}
             Guardar
@@ -43,13 +43,13 @@ function EditorFila({ editor, tema, error, guardando, onCambiar, onGuardar, onCa
             onClick={onCancelar}
             disabled={guardando}
             aria-label="Cancelar"
-            className="flex h-12 w-9 shrink-0 items-center justify-center rounded-[12px] text-texto-suave transition active:scale-95 active:bg-relleno disabled:opacity-50"
+            className="flex h-12 w-11 shrink-0 items-center justify-center rounded-[12px] text-texto-suave transition active:scale-95 active:bg-relleno disabled:opacity-50"
           >
             <IconoCerrar className="h-4 w-4" />
           </button>
         </div>
         {error && (
-          <p role="alert" className="text-[11.5px] font-medium text-peligro">
+          <p role="alert" className="text-[12px] font-medium text-peligro">
             {error}
           </p>
         )}
@@ -147,7 +147,7 @@ export default function CategoriasResumen({
         type="button"
         onClick={onClick}
         aria-label={etiqueta}
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition active:scale-95 active:bg-relleno ${
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-95 active:bg-relleno ${
           peligro ? 'text-peligro' : 'text-texto-suave'
         }`}
       >
@@ -168,14 +168,14 @@ export default function CategoriasResumen({
       {grupos.map((grupo, indice) => (
         <div key={grupo.clave} className={indice > 0 ? 'border-t border-separador' : ''}>
           <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-3">
-            <span className="flex min-w-0 items-center gap-1.5 text-[11.5px] font-semibold text-texto-suave">
+            <span className="flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-texto-suave">
               <span className={`h-2 w-2 shrink-0 rounded-full ${grupo.tema.punto}`} />
               <span className="truncate">{grupo.tema.nombre}</span>
             </span>
             <button
               type="button"
               onClick={() => abrirNueva(grupo.clave)}
-              className={`inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full px-3 text-[11.5px] font-semibold transition active:scale-[0.97] ${grupo.tema.fondoSuave} ${grupo.tema.texto}`}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-[12px] font-semibold transition active:scale-[0.97] ${grupo.tema.fondoSuave} ${grupo.tema.texto}`}
             >
               <IconoMas className="h-3.5 w-3.5" />
               Nueva
@@ -221,7 +221,7 @@ export default function CategoriasResumen({
                         <IconoEtiqueta className="h-4 w-4" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13.5px] font-medium">
+                        <span className="block truncate text-[15px] font-medium">
                           {categoria.nombre}
                         </span>
                         <span className="tnum block text-[11px] text-texto-tenue">
@@ -269,7 +269,7 @@ export default function CategoriasResumen({
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-relleno text-texto-tenue">
                     <IconoEtiqueta className="h-4 w-4" />
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-texto-suave">
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-texto-suave">
                     Sin categoría
                   </span>
                   <span className="tnum text-[12px] font-semibold text-texto-tenue">

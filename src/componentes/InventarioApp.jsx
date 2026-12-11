@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEnLinea } from '../hooks/useEnLinea.js';
 import { useInstalacionPWA } from '../hooks/useInstalacionPWA.js';
 import {
   crearCategoria,
@@ -15,7 +16,7 @@ import { LISTA_INVENTARIOS, TEMAS } from '../lib/temas.js';
 import BarraNavegacion from './BarraNavegacion.jsx';
 import Confirmar from './Confirmar.jsx';
 import Cuenta from './Cuenta.jsx';
-import { BannerError, EsqueletoLista, ListaVacia, Spinner } from './Estados.jsx';
+import { BannerError, BannerSinConexion, EsqueletoLista, ListaVacia, Spinner } from './Estados.jsx';
 import FormularioCompra from './FormularioCompra.jsx';
 import FormularioEditarProducto from './FormularioEditarProducto.jsx';
 import FormularioProducto from './FormularioProducto.jsx';
@@ -43,13 +44,13 @@ function ChipCategoria({ activo, tema, cantidad, onClick, children }) {
       type="button"
       aria-pressed={activo}
       onClick={onClick}
-      className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold transition active:scale-[0.98] ${
+      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition active:scale-[0.98] ${
         activo ? `${tema.fondo} text-white shadow-sm` : 'bg-relleno text-texto-suave'
       }`}
     >
       <span className="max-w-[10rem] truncate">{children}</span>
       <span
-        className={`tnum rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+        className={`tnum rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
           activo ? 'bg-white/20 text-white' : 'bg-superficie text-texto-suave'
         }`}
       >
@@ -78,6 +79,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
   const [toast, setToast] = useState('');
   const [saliendo, setSaliendo] = useState(false);
   const { puedeInstalar, instalar } = useInstalacionPWA();
+  const enLinea = useEnLinea();
 
   const tema = TEMAS[inventario];
 
@@ -103,7 +105,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
   }, [cargar]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [vista]);
 
   useEffect(() => {
@@ -387,6 +389,12 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
 
       <div className="lg:pl-[260px]">
         <main className="mx-auto w-full max-w-2xl px-4 pb-navegacion pt-4 sm:px-6 lg:max-w-3xl lg:pb-16 lg:pt-10">
+          {!enLinea && (
+            <div className="mb-4">
+              <BannerSinConexion />
+            </div>
+          )}
+
           {vista === 'inventario' && (
             <div className="animar-vista space-y-4">
               <header className="flex items-end justify-between gap-3 pt-1">
@@ -401,7 +409,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
                 <button
                   type="button"
                   onClick={() => abrirNuevo()}
-                  className={`mb-1 hidden min-h-12 items-center gap-1.5 rounded-[12px] px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98] lg:flex ${tema.fondo}`}
+                  className="mb-1 hidden min-h-12 items-center gap-1.5 rounded-[12px] bg-acento-boton px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98] lg:flex"
                 >
                   <IconoMas className="h-4 w-4" />
                   Nuevo producto
@@ -423,7 +431,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
                       role="tab"
                       aria-selected={activo}
                       onClick={() => cambiarInventario(clave)}
-                      className={`flex min-h-12 items-center justify-center gap-1.5 rounded-[11px] px-2 text-[12.5px] font-semibold transition ${
+                      className={`flex min-h-12 items-center justify-center gap-1.5 rounded-[10px] px-2 text-[13px] font-semibold transition ${
                         activo
                           ? 'bg-superficie text-texto shadow-sm'
                           : 'text-texto-suave active:scale-[0.99]'
@@ -432,7 +440,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
                       <span className={`h-2 w-2 shrink-0 rounded-full ${t.punto}`} />
                       <span className="truncate">{t.nombre}</span>
                       <span
-                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                        className={`tnum shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
                           activo ? `${t.fondoSuave} ${t.texto}` : 'bg-superficie-3 text-texto-suave'
                         }`}
                       >
@@ -528,10 +536,10 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
                       <section key={grupo.id} className="space-y-2.5">
                         <div className="flex items-center gap-2 px-1">
                           <IconoEtiqueta className="h-3.5 w-3.5 text-texto-tenue" />
-                          <h2 className="truncate text-[11.5px] font-semibold uppercase tracking-[0.05em] text-texto-suave">
+                          <h2 className="truncate text-[12px] font-semibold uppercase tracking-[0.02em] text-texto-suave">
                             {grupo.nombre}
                           </h2>
-                          <span className="rounded-full bg-relleno px-1.5 py-0.5 text-[10px] font-semibold text-texto-suave">
+                          <span className="tnum rounded-full bg-relleno px-1.5 py-0.5 text-[11px] font-semibold text-texto-suave">
                             {grupo.productos.length}
                           </span>
                         </div>
@@ -560,7 +568,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
                           categoriaId: categoriaFiltro === 'sin' ? '' : undefined,
                         })
                       }
-                      className={`min-h-12 rounded-[13px] px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98] ${tema.fondo}`}
+                      className="min-h-12 rounded-[13px] bg-acento-boton px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98]"
                     >
                       Registrar «{busquedaLimpia}»
                     </button>
@@ -575,7 +583,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
                     <button
                       type="button"
                       onClick={() => abrirNuevo()}
-                      className={`min-h-12 rounded-[13px] px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98] ${tema.fondo}`}
+                      className="min-h-12 rounded-[13px] bg-acento-boton px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98]"
                     >
                       Registrar producto
                     </button>
@@ -590,7 +598,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
                     <button
                       type="button"
                       onClick={() => abrirNuevo()}
-                      className={`min-h-12 rounded-[13px] px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98] ${tema.fondo}`}
+                      className="min-h-12 rounded-[13px] bg-acento-boton px-4 text-[13px] font-semibold text-white shadow-sm transition active:scale-[0.98]"
                     >
                       Registrar primer producto
                     </button>
@@ -636,7 +644,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
             <button
               type="button"
               onClick={() => abrirNuevo()}
-              className={`pointer-events-auto flex h-14 items-center gap-2 rounded-full px-5 text-[14px] font-semibold text-white shadow-[0_18px_35px_-12px_rgba(0,0,0,0.5)] transition active:scale-[0.96] ${tema.fondo}`}
+              className="pointer-events-auto flex h-14 items-center gap-2 rounded-full bg-acento-boton px-5 text-[15px] font-semibold text-white shadow-[0_18px_35px_-12px_rgba(0,0,0,0.5)] transition active:scale-[0.96]"
             >
               <IconoMas className="h-5 w-5" />
               Nuevo
@@ -648,7 +656,7 @@ export default function InventarioApp({ sesion, modoTema, onCambiarTema }) {
       {toast && (
         <div
           role="status"
-          className="animar-entrada fixed bottom-[calc(9.75rem+env(safe-area-inset-bottom))] left-1/2 z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full bg-texto px-4 py-2.5 text-center text-[12.5px] font-medium text-fondo shadow-lg lg:bottom-8"
+          className="animar-entrada fixed bottom-[calc(9.75rem+env(safe-area-inset-bottom))] left-1/2 z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full bg-texto px-4 py-2.5 text-center text-[13px] font-medium text-fondo shadow-lg lg:bottom-8"
         >
           {toast}
         </div>

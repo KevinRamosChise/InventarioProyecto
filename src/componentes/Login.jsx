@@ -111,7 +111,7 @@ export default function Login() {
                 type="button"
                 onClick={() => setMostrarContrasena((v) => !v)}
                 aria-label={mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-texto-tenue transition active:scale-95"
+                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-texto-tenue transition active:scale-95"
               >
                 <IconoOjo abierto={mostrarContrasena} className="h-5 w-5" />
               </button>
@@ -123,20 +123,20 @@ export default function Login() {
           <button
             type="submit"
             disabled={enviando}
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-abarrotes px-4 text-[15px] font-semibold text-white shadow-lg shadow-abarrotes/20 transition active:scale-[0.99] disabled:opacity-60"
+            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-acento-boton px-4 text-[15px] font-semibold text-white shadow-lg shadow-abarrotes/20 transition active:scale-[0.99] disabled:opacity-60"
           >
             {enviando ? <Spinner className="h-5 w-5" /> : null}
             {enviando ? 'Ingresando…' : 'Ingresar'}
           </button>
 
-          <div className="flex items-center justify-center gap-1.5 pt-1 text-[11.5px] leading-relaxed text-texto-tenue">
+          <div className="flex items-center justify-center gap-1.5 pt-1 text-[12px] leading-relaxed text-texto-tenue">
             <IconoCandado className="h-3.5 w-3.5 shrink-0" />
             <p>Acceso privado · Sin registro público</p>
           </div>
         </form>
 
         <p className="mt-6 text-center text-[11px] text-texto-tenue">
-          Optimizado para celulares Android
+          Instalable en móvil y escritorio
         </p>
       </div>
     </div>
